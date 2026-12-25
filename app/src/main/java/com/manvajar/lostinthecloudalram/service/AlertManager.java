@@ -39,16 +39,19 @@ public final class AlertManager {
 
     public static final String CHANNEL_LOST_ID = "tether_alerts_lost";
     public static final String CHANNEL_FAR_ID = "tether_alerts_far";
+    public static final String CHANNEL_SOS_ID = "tether_alerts_sos";
 
     private static final int NOTIFICATION_LOST_ID = 1002;
     private static final int NOTIFICATION_FAR_ID = 1003;
     private static final int NOTIFICATION_BT_OFF_ID = 1004;
+    private static final int NOTIFICATION_SOS_ID = 1005;
 
     private static final long WAKE_LOCK_TIMEOUT_MS = 90_000L;
     private static final long FAR_ALERT_COOLDOWN_MS = 20_000L;
     private static final long TEST_ALARM_DURATION_MS = 3_000L;
 
     private static final long[] LOST_VIBRATION_PATTERN = {0L, 600L, 300L, 600L, 300L};
+    private static final long[] SOS_VIBRATION_PATTERN = {0L, 250L, 120L, 250L, 120L, 600L, 200L};
     private static final long[] FAR_VIBRATION_PATTERN = {0L, 120L, 100L, 120L};
 
     private final Context appContext;
@@ -62,7 +65,8 @@ public final class AlertManager {
     private MediaPlayer mediaPlayer;
     private AudioFocusRequest audioFocusRequest;
     private PowerManager.WakeLock wakeLock;
-    private boolean ringing;
+    private boolean lostRinging;
+    private boolean sosRinging;
     private boolean testAlarmActive;
 
     private final Runnable stopTestAlarmRunnable = this::stopTestAlarm;
@@ -78,7 +82,11 @@ public final class AlertManager {
     }
 
     public boolean isRinging() {
-        return ringing;
+        return lostRinging;
+    }
+
+    public boolean isSosRinging() {
+        return sosRinging;
     }
 
     public void startOrUpdateLostAlarm(List<Integer> lostMemberIds) {
@@ -91,22 +99,54 @@ public final class AlertManager {
             notificationManager.notify(NOTIFICATION_LOST_ID, notification);
         }
 
-        if (!ringing) {
-            ringing = true;
+        if (!lostRinging) {
+            lostRinging = true;
             acquireShortWakeLock();
             startAlarmAudio();
-            startRepeatingVibration();
+            if (!sosRinging) {
+                startRepeatingVibration(LOST_VIBRATION_PATTERN);
+            }
         }
     }
 
     public void silenceLostAlarm() {
-        mainHandler.removeCallbacks(stopTestAlarmRunnable);
-        testAlarmActive = false;
-        ringing = false;
-        stopAlarmAudioAndVibration();
-        releaseWakeLock();
+        lostRinging = false;
         if (notificationManager != null) {
             notificationManager.cancel(NOTIFICATION_LOST_ID);
+        }
+        if (!sosRinging && !testAlarmActive) {
+            stopAlarmAudioAndVibration();
+            releaseWakeLock();
+        }
+    }
+
+    public void startOrUpdateSosAlarm(String sendersSummary) {
+        mainHandler.removeCallbacks(stopTestAlarmRunnable);
+        testAlarmActive = false;
+
+        Notification notification = buildSosNotification("SOS from " + sendersSummary);
+        if (notificationManager != null) {
+            notificationManager.notify(NOTIFICATION_SOS_ID, notification);
+        }
+
+        if (!sosRinging) {
+            sosRinging = true;
+            acquireShortWakeLock();
+            startAlarmAudio();
+            startRepeatingVibration(SOS_VIBRATION_PATTERN);
+        }
+    }
+
+    public void silenceSosAlarm() {
+        sosRinging = false;
+        if (notificationManager != null) {
+            notificationManager.cancel(NOTIFICATION_SOS_ID);
+        }
+        if (lostRinging) {
+            startRepeatingVibration(LOST_VIBRATION_PATTERN);
+        } else if (!testAlarmActive) {
+            stopAlarmAudioAndVibration();
+            releaseWakeLock();
         }
     }
 
@@ -118,7 +158,7 @@ public final class AlertManager {
         }
         lastFarAlertElapsedMs.put(memberId, now);
 
-        if (!ringing) {
+        if (!lostRinging && !sosRinging) {
             vibrateOnce(FAR_VIBRATION_PATTERN);
         }
 
@@ -145,7 +185,7 @@ public final class AlertManager {
     }
 
     public void triggerBluetoothOffWarning() {
-        if (!ringing) {
+        if (!lostRinging && !sosRinging) {
             vibrateOnce(FAR_VIBRATION_PATTERN);
         }
         if (notificationManager == null) {
@@ -178,12 +218,12 @@ public final class AlertManager {
 
     /** Short 3-second preview so users verify alarm volume and vibration before entering a crowd. */
     public void startTestAlarm() {
-        if (ringing) {
+        if (lostRinging || sosRinging) {
             return;
         }
         testAlarmActive = true;
         startAlarmAudio();
-        startRepeatingVibration();
+        startRepeatingVibration(LOST_VIBRATION_PATTERN);
         mainHandler.removeCallbacks(stopTestAlarmRunnable);
         mainHandler.postDelayed(stopTestAlarmRunnable, TEST_ALARM_DURATION_MS);
     }
@@ -194,15 +234,22 @@ public final class AlertManager {
             return;
         }
         testAlarmActive = false;
-        if (!ringing) {
+        if (!lostRinging && !sosRinging) {
             stopAlarmAudioAndVibration();
         }
     }
 
     public void clearAll() {
-        silenceLostAlarm();
+        mainHandler.removeCallbacks(stopTestAlarmRunnable);
+        testAlarmActive = false;
+        lostRinging = false;
+        sosRinging = false;
+        stopAlarmAudioAndVibration();
+        releaseWakeLock();
         clearBluetoothOffWarning();
         if (notificationManager != null) {
+            notificationManager.cancel(NOTIFICATION_LOST_ID);
+            notificationManager.cancel(NOTIFICATION_SOS_ID);
             notificationManager.cancel(NOTIFICATION_FAR_ID);
         }
         lastFarAlertElapsedMs.clear();
@@ -281,11 +328,11 @@ public final class AlertManager {
         }
     }
 
-    private void startRepeatingVibration() {
+    private void startRepeatingVibration(long[] pattern) {
         if (vibrator == null || !vibrator.hasVibrator()) {
             return;
         }
-        VibrationEffect effect = VibrationEffect.createWaveform(LOST_VIBRATION_PATTERN, 0);
+        VibrationEffect effect = VibrationEffect.createWaveform(pattern, 0);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             VibrationAttributes vAttrs = new VibrationAttributes.Builder()
                     .setUsage(VibrationAttributes.USAGE_ALARM)
@@ -371,10 +418,51 @@ public final class AlertManager {
                 .build();
     }
 
+    private Notification buildSosNotification(String text) {
+        Intent openIntent = new Intent(appContext, MainActivity.class);
+        openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent contentPending = PendingIntent.getActivity(
+                appContext,
+                30,
+                openIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        Intent ackIntent = new Intent(appContext, TetherService.class);
+        ackIntent.setAction(TetherService.ACTION_ACK_SOS);
+        PendingIntent ackPending = PendingIntent.getService(
+                appContext,
+                31,
+                ackIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        return new NotificationCompat.Builder(appContext, CHANNEL_SOS_ID)
+                .setSmallIcon(android.R.drawable.stat_sys_warning)
+                .setContentTitle(appContext.getString(R.string.alert_sos_title))
+                .setContentText(text)
+                .setContentIntent(contentPending)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .addAction(0, appContext.getString(R.string.btn_ack_sos), ackPending)
+                .build();
+    }
+
     private void createChannels() {
         if (notificationManager == null) {
             return;
         }
+        NotificationChannel sosChannel = new NotificationChannel(
+                CHANNEL_SOS_ID,
+                appContext.getString(R.string.channel_sos_name),
+                NotificationManager.IMPORTANCE_HIGH);
+        sosChannel.setDescription(appContext.getString(R.string.channel_sos_desc));
+        sosChannel.enableVibration(true);
+        sosChannel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        sosChannel.setSound(null, null);
+        notificationManager.createNotificationChannel(sosChannel);
+
         NotificationChannel lostChannel = new NotificationChannel(
                 CHANNEL_LOST_ID,
                 appContext.getString(R.string.channel_lost_name),

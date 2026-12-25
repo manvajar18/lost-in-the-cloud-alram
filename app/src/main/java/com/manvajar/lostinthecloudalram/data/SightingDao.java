@@ -15,6 +15,9 @@ public interface SightingDao {
     @Query("SELECT * FROM sightings WHERE groupId = :groupId ORDER BY timestampWallMs DESC LIMIT :limit")
     List<SightingEntity> getRecentForGroup(int groupId, int limit);
 
+    @Query("SELECT * FROM sightings WHERE groupId = :groupId AND latitude IS NOT NULL AND longitude IS NOT NULL ORDER BY timestampWallMs DESC LIMIT 1")
+    SightingEntity getLatestWithLocation(int groupId);
+
     @Query("SELECT COUNT(*) FROM sightings WHERE groupId = :groupId")
     int countForGroup(int groupId);
 

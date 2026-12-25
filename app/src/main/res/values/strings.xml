@@ -1,6 +1,14 @@
 <resources>
     <string name="app_name">Lost in the Cloud Alram</string>
-    <string name="phase_badge">Phase 4 · Room database, groups &amp; QR joining</string>
+    <string name="phase_badge">Phase 5 · SOS broadcast &amp; offline last-seen GPS</string>
+    <string name="section_sos">SOS emergency &amp; offline GPS</string>
+    <string name="btn_hold_sos">Hold 2s to send SOS</string>
+    <string name="btn_cancel_sos">Cancel SOS broadcast</string>
+    <string name="btn_ack_sos">Acknowledge SOS</string>
+    <string name="btn_open_last_gps">Open last GPS in maps</string>
+    <string name="channel_sos_name">SOS emergency alerts</string>
+    <string name="channel_sos_desc">Urgent sound and vibration when a group member triggers SOS</string>
+    <string name="alert_sos_title">Lost in the Cloud Alram · SOS</string>
     <string name="section_group">Family group &amp; QR joining (Room DB)</string>
     <string name="btn_create_group">Create group</string>
     <string name="btn_show_qr">Show QR</string>

@@ -4,8 +4,11 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 
+import androidx.annotation.Nullable;
+
 import com.manvajar.lostinthecloudalram.ble.MemberTransition;
 import com.manvajar.lostinthecloudalram.group.QrPayloadCodec;
+import com.manvajar.lostinthecloudalram.location.LocationSnapshot;
 
 import java.security.SecureRandom;
 import java.util.HashMap;
@@ -191,30 +194,63 @@ public final class GroupRepository {
         });
     }
 
-    public void recordTransition(int groupId, MemberTransition transition, long wallMs) {
+    public void recordTransition(
+            int groupId,
+            MemberTransition transition,
+            long wallMs,
+            @Nullable LocationSnapshot location) {
         if (transition == null) {
             return;
         }
+        recordEventWithLocation(
+                groupId,
+                transition.getMemberId(),
+                "TRANSITION",
+                transition.getPreviousState().name(),
+                transition.getNewState().name(),
+                transition.getRawRssiDbm(),
+                transition.getFilteredRssiDbm(),
+                wallMs,
+                location);
+    }
+
+    public void recordEventWithLocation(
+            int groupId,
+            int memberId,
+            String eventType,
+            String previousState,
+            String newState,
+            int rawRssiDbm,
+            double filteredRssiDbm,
+            long wallMs,
+            @Nullable LocationSnapshot location) {
         dbExecutor.execute(() -> {
+            Double lat = location != null ? location.latitude : null;
+            Double lng = location != null ? location.longitude : null;
+            Float acc = (location != null && location.accuracyMeters > 0f)
+                    ? location.accuracyMeters
+                    : null;
             database.sightingDao().insert(new SightingEntity(
                     groupId,
-                    transition.getMemberId(),
-                    "TRANSITION",
-                    transition.getPreviousState().name(),
-                    transition.getNewState().name(),
-                    transition.getRawRssiDbm(),
-                    transition.getFilteredRssiDbm(),
+                    memberId,
+                    eventType,
+                    previousState,
+                    newState,
+                    rawRssiDbm,
+                    filteredRssiDbm,
                     wallMs,
-                    null,
-                    null,
-                    null));
-            upsertRemoteMemberSync(
-                    groupId,
-                    transition.getMemberId(),
-                    transition.getNewState().name(),
-                    transition.getFilteredRssiDbm(),
-                    wallMs);
+                    lat,
+                    lng,
+                    acc));
+            if ("TRANSITION".equals(eventType)) {
+                upsertRemoteMemberSync(groupId, memberId, newState, filteredRssiDbm, wallMs);
+            }
         });
+    }
+
+    public void getLatestLocationSighting(int groupId, Callback<SightingEntity> callback) {
+        dbExecutor.execute(() ->
+                post(callback, database.sightingDao().getLatestWithLocation(groupId)));
     }
 
     public void getRecentSightings(

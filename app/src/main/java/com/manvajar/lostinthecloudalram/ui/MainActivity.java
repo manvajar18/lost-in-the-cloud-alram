@@ -1,13 +1,17 @@
 package com.manvajar.lostinthecloudalram.ui;
 
+import android.animation.ValueAnimator;
+import android.annotation.SuppressLint;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.text.InputType;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -36,9 +40,11 @@ import com.manvajar.lostinthecloudalram.ble.PermissionHelper;
 import com.manvajar.lostinthecloudalram.ble.TrackerConfig;
 import com.manvajar.lostinthecloudalram.data.GroupEntity;
 import com.manvajar.lostinthecloudalram.data.GroupRepository;
+import com.manvajar.lostinthecloudalram.data.SightingEntity;
 import com.manvajar.lostinthecloudalram.databinding.ActivityMainBinding;
 import com.manvajar.lostinthecloudalram.group.QrHelper;
 import com.manvajar.lostinthecloudalram.group.QrPayloadCodec;
+import com.manvajar.lostinthecloudalram.location.LocationSnapshot;
 import com.manvajar.lostinthecloudalram.service.AlertManager;
 import com.manvajar.lostinthecloudalram.service.TetherService;
 
@@ -60,11 +66,17 @@ public class MainActivity extends AppCompatActivity {
     private static final String KEY_LOST_ALARM = "lost_alarm_enabled";
     private static final String KEY_FAR_ALERT = "far_alert_enabled";
 
+    private static final long SOS_HOLD_DURATION_MS = 2_000L;
+
     private ActivityMainBinding binding;
     private SharedPreferences prefs;
     private GroupRepository groupRepository;
     private GroupEntity activeGroup;
     private int savedSightingsCount;
+    private SightingEntity latestGpsSighting;
+    private String lastRenderedGpsSummary = "";
+    private boolean selfSosActive;
+    private ValueAnimator sosHoldAnimator;
 
     private int selectedMemberId = 1;
     private String selectedPreset = "Normal";
@@ -171,6 +183,13 @@ public class MainActivity extends AppCompatActivity {
         binding.btnRenameMember.setOnClickListener(v -> showRenameMemberDialog());
         binding.btnLeaveGroup.setOnClickListener(v -> showLeaveGroupDialog());
         binding.btnAutoFixId.setOnClickListener(v -> autoFixDuplicateMemberId());
+        setupSosHoldButton();
+        binding.btnAckSos.setOnClickListener(v -> {
+            if (serviceBound && tetherService != null) {
+                tetherService.acknowledgeSos();
+            }
+        });
+        binding.btnOpenLastGps.setOnClickListener(v -> openLastGpsInMaps());
 
         binding.btnTestAlarm.setOnClickListener(v -> triggerAlarmPreview());
         binding.btnSnoozeAlarm.setOnClickListener(v -> {
@@ -247,10 +266,110 @@ public class MainActivity extends AppCompatActivity {
             serviceBound = false;
             tetherService = null;
         }
+        if (sosHoldAnimator != null) {
+            sosHoldAnimator.cancel();
+            sosHoldAnimator = null;
+        }
         if (previewAlertManager != null) {
             previewAlertManager.stopTestAlarm();
         }
         super.onStop();
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private void setupSosHoldButton() {
+        binding.btnHoldSos.setOnTouchListener((v, event) -> {
+            int action = event.getActionMasked();
+            if (selfSosActive) {
+                if (action == MotionEvent.ACTION_UP) {
+                    v.performClick();
+                    if (serviceBound && tetherService != null) {
+                        tetherService.setSelfSosActive(false);
+                    }
+                }
+                return true;
+            }
+            if (!serviceBound || tetherService == null) {
+                if (action == MotionEvent.ACTION_UP) {
+                    Toast.makeText(this, "Start tracking first to send SOS", Toast.LENGTH_SHORT).show();
+                }
+                return true;
+            }
+            if (action == MotionEvent.ACTION_DOWN) {
+                startSosHoldAnimation();
+                return true;
+            }
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                cancelSosHoldAnimation();
+                v.performClick();
+                return true;
+            }
+            return false;
+        });
+    }
+
+    private void startSosHoldAnimation() {
+        cancelSosHoldAnimation();
+        sosHoldAnimator = ValueAnimator.ofInt(0, 100);
+        sosHoldAnimator.setDuration(SOS_HOLD_DURATION_MS);
+        sosHoldAnimator.addUpdateListener(anim -> {
+            int value = (int) anim.getAnimatedValue();
+            binding.progressSosHold.setProgress(value);
+            if (value >= 100 && !selfSosActive && serviceBound && tetherService != null) {
+                cancelSosHoldAnimation();
+                tetherService.setSelfSosActive(true);
+            }
+        });
+        sosHoldAnimator.start();
+    }
+
+    private void cancelSosHoldAnimation() {
+        if (sosHoldAnimator != null) {
+            sosHoldAnimator.cancel();
+            sosHoldAnimator = null;
+        }
+        binding.progressSosHold.setProgress(0);
+    }
+
+    private void openLastGpsInMaps() {
+        if (latestGpsSighting == null
+                || latestGpsSighting.latitude == null
+                || latestGpsSighting.longitude == null) {
+            return;
+        }
+        LocationSnapshot snap = new LocationSnapshot(
+                latestGpsSighting.latitude,
+                latestGpsSighting.longitude,
+                latestGpsSighting.accuracyMeters != null ? latestGpsSighting.accuracyMeters : 0f,
+                latestGpsSighting.timestampWallMs,
+                "gps");
+        Intent mapIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(snap.toGeoUri()));
+        try {
+            startActivity(mapIntent);
+        } catch (Exception e) {
+            Toast.makeText(this, "No map app installed to open coordinates", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void refreshLastGpsFromDb() {
+        groupRepository.getLatestLocationSighting(currentGroupId(), sighting -> {
+            latestGpsSighting = sighting;
+            if (sighting != null && sighting.latitude != null && sighting.longitude != null) {
+                LocationSnapshot snap = new LocationSnapshot(
+                        sighting.latitude,
+                        sighting.longitude,
+                        sighting.accuracyMeters != null ? sighting.accuracyMeters : 0f,
+                        sighting.timestampWallMs,
+                        "gps");
+                binding.textLastGps.setText(
+                        "Last saved GPS (" + sighting.eventType + " #" + sighting.memberId + "): "
+                                + snap.formatCoordinates());
+                binding.btnOpenLastGps.setEnabled(true);
+            } else {
+                binding.textLastGps.setText("Last saved GPS: No fix saved yet");
+                binding.btnOpenLastGps.setEnabled(false);
+            }
+        });
     }
 
     private void loadActiveGroup() {
@@ -265,6 +384,7 @@ public class MainActivity extends AppCompatActivity {
                 savedSightingsCount = 0;
                 renderGroupCard();
             }
+            refreshLastGpsFromDb();
         });
     }
 
@@ -600,6 +720,11 @@ public class MainActivity extends AppCompatActivity {
                         + (batteryOk ? "Unrestricted" : "Optimized (allow unrestricted for screen-off)")
                         + "\nScan refreshes: 0 (auto every 22m)");
         binding.layoutActiveAlarmActions.setVisibility(View.GONE);
+        selfSosActive = false;
+        binding.btnHoldSos.setText(R.string.btn_hold_sos);
+        binding.progressSosHold.setProgress(0);
+        binding.textRemoteSosBanner.setVisibility(View.GONE);
+        binding.btnAckSos.setVisibility(View.GONE);
         binding.textDuplicateWarning.setVisibility(View.GONE);
         binding.btnAutoFixId.setVisibility(View.GONE);
         binding.textDetectedMembers.setText(R.string.empty_detected);
@@ -609,6 +734,28 @@ public class MainActivity extends AppCompatActivity {
         if (snapshot.state == TetherService.State.STOPPED) {
             renderStoppedState();
             return;
+        }
+
+        selfSosActive = snapshot.sosBroadcasting;
+        binding.btnHoldSos.setText(
+                selfSosActive ? R.string.btn_cancel_sos : R.string.btn_hold_sos);
+
+        if (snapshot.activeSosIds != null && !snapshot.activeSosIds.isEmpty()) {
+            binding.textRemoteSosBanner.setVisibility(View.VISIBLE);
+            binding.textRemoteSosBanner.setText(
+                    "SOS ACTIVE from member IDs: " + snapshot.activeSosIds
+                            + (snapshot.sosRinging ? " (RINGING)" : " (acknowledged)"));
+            binding.btnAckSos.setVisibility(snapshot.sosRinging ? View.VISIBLE : View.GONE);
+        } else {
+            binding.textRemoteSosBanner.setVisibility(View.GONE);
+            binding.btnAckSos.setVisibility(View.GONE);
+        }
+        if (snapshot.lastSavedGpsSummary != null
+                && !snapshot.lastSavedGpsSummary.startsWith("No GPS")
+                && !snapshot.lastSavedGpsSummary.equals(lastRenderedGpsSummary)) {
+            lastRenderedGpsSummary = snapshot.lastSavedGpsSummary;
+            binding.textLastGps.setText("Last saved GPS: " + snapshot.lastSavedGpsSummary);
+            refreshLastGpsFromDb();
         }
 
         String alarmLine;

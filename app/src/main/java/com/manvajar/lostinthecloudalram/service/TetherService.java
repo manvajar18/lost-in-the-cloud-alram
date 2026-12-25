@@ -47,6 +47,8 @@ import com.manvajar.lostinthecloudalram.ble.RawSightingStore;
 import com.manvajar.lostinthecloudalram.ble.ScanStartGuard;
 import com.manvajar.lostinthecloudalram.ble.TrackerConfig;
 import com.manvajar.lostinthecloudalram.data.GroupRepository;
+import com.manvajar.lostinthecloudalram.location.LocationSnapshot;
+import com.manvajar.lostinthecloudalram.location.LocationSnapshotProvider;
 import com.manvajar.lostinthecloudalram.ui.MainActivity;
 import com.manvajar.lostinthecloudalram.util.DebugLogExporter;
 
@@ -79,6 +81,8 @@ public class TetherService extends Service {
             "com.manvajar.lostinthecloudalram.action.SNOOZE_ALARM";
     public static final String ACTION_ACK_ALARM =
             "com.manvajar.lostinthecloudalram.action.ACK_ALARM";
+    public static final String ACTION_ACK_SOS =
+            "com.manvajar.lostinthecloudalram.action.ACK_SOS";
     public static final String EXTRA_GROUP_ID = "extra_group_id";
     public static final String EXTRA_MEMBER_ID = "extra_member_id";
 
@@ -115,11 +119,15 @@ public class TetherService extends Service {
         public final String lastTransitionSummary;
         public final boolean alarmRinging;
         public final boolean alarmSnoozed;
+        public final boolean sosBroadcasting;
+        public final boolean sosRinging;
         public final boolean farAlertEnabled;
         public final boolean lostAlarmEnabled;
         public final int scanRefreshCount;
         public final boolean ignoringBatteryOptimizations;
+        public final String lastSavedGpsSummary;
         public final List<Integer> unacknowledgedLostIds;
+        public final List<Integer> activeSosIds;
         public final Map<Integer, String> memberLabels;
         public final List<RawSighting> sightings;
         public final List<MemberStatus> memberStatuses;
@@ -142,11 +150,15 @@ public class TetherService extends Service {
                 String lastTransitionSummary,
                 boolean alarmRinging,
                 boolean alarmSnoozed,
+                boolean sosBroadcasting,
+                boolean sosRinging,
                 boolean farAlertEnabled,
                 boolean lostAlarmEnabled,
                 int scanRefreshCount,
                 boolean ignoringBatteryOptimizations,
+                String lastSavedGpsSummary,
                 List<Integer> unacknowledgedLostIds,
+                List<Integer> activeSosIds,
                 Map<Integer, String> memberLabels,
                 List<RawSighting> sightings,
                 List<MemberStatus> memberStatuses) {
@@ -167,11 +179,15 @@ public class TetherService extends Service {
             this.lastTransitionSummary = lastTransitionSummary;
             this.alarmRinging = alarmRinging;
             this.alarmSnoozed = alarmSnoozed;
+            this.sosBroadcasting = sosBroadcasting;
+            this.sosRinging = sosRinging;
             this.farAlertEnabled = farAlertEnabled;
             this.lostAlarmEnabled = lostAlarmEnabled;
             this.scanRefreshCount = scanRefreshCount;
             this.ignoringBatteryOptimizations = ignoringBatteryOptimizations;
+            this.lastSavedGpsSummary = lastSavedGpsSummary;
             this.unacknowledgedLostIds = unacknowledgedLostIds;
+            this.activeSosIds = activeSosIds;
             this.memberLabels = memberLabels;
             this.sightings = sightings;
             this.memberStatuses = memberStatuses;
@@ -196,8 +212,10 @@ public class TetherService extends Service {
     private final RawSightingStore sightingStore = new RawSightingStore();
     private final MemberTracker memberTracker = new MemberTracker(TrackerConfig.normal());
     private final AlarmPolicy alarmPolicy = new AlarmPolicy();
+    private final SosPolicy sosPolicy = new SosPolicy();
     private AlertManager alertManager;
     private GroupRepository groupRepository;
+    private LocationSnapshotProvider locationProvider;
     private DebugLogExporter debugLogExporter;
     private volatile Map<Integer, String> memberLabels = new HashMap<>();
 
@@ -210,12 +228,14 @@ public class TetherService extends Service {
     private boolean scanning;
     private boolean advertising;
     private boolean advertiseRequested;
+    private boolean selfSosActive;
     private int activeGroupId = TEST_GROUP_ID;
     private int activeMemberId = 1;
     private int sequence;
     private State state = State.STOPPED;
     private String statusMessage = "Stopped";
     private String lastTransitionSummary = "None yet";
+    private String lastSavedGpsSummary = "No GPS fix saved yet";
     private long lastNotificationUpdateMs;
     private long lastScanRefreshElapsedMs;
     private int scanRefreshCount;
@@ -330,6 +350,7 @@ public class TetherService extends Service {
         createStatusChannel();
         alertManager = new AlertManager(this);
         groupRepository = GroupRepository.getInstance(this);
+        locationProvider = new LocationSnapshotProvider(this);
         debugLogExporter = new DebugLogExporter(this);
         BluetoothManager manager = (BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE);
         bluetoothAdapter = manager != null ? manager.getAdapter() : null;
@@ -352,6 +373,10 @@ public class TetherService extends Service {
         }
         if (ACTION_ACK_ALARM.equals(action)) {
             acknowledgeAllAlarms();
+            return START_NOT_STICKY;
+        }
+        if (ACTION_ACK_SOS.equals(action)) {
+            acknowledgeSos();
             return START_NOT_STICKY;
         }
 
@@ -387,6 +412,8 @@ public class TetherService extends Service {
             sightingStore.reset(activeGroupId, activeMemberId);
             memberTracker.reset();
             alarmPolicy.reset();
+            sosPolicy.reset();
+            selfSosActive = false;
             if (alertManager != null) {
                 alertManager.clearAll();
             }
@@ -483,6 +510,47 @@ public class TetherService extends Service {
         dispatchSnapshot();
     }
 
+    public void setSelfSosActive(boolean active) {
+        if (selfSosActive == active) {
+            return;
+        }
+        selfSosActive = active;
+        if (debugLogExporter != null && debugLogExporter.isLogging()) {
+            debugLogExporter.logNote(
+                    active ? "Self SOS ON (LOW_LATENCY broadcast)" : "Self SOS cancelled",
+                    SystemClock.elapsedRealtime());
+        }
+        if (active && locationProvider != null && groupRepository != null) {
+            int g = activeGroupId;
+            int m = activeMemberId;
+            long wallNow = System.currentTimeMillis();
+            locationProvider.captureSnapshotAsync(loc -> {
+                if (loc != null) {
+                    lastSavedGpsSummary = "Self SOS · " + loc.formatCoordinates();
+                }
+                groupRepository.recordEventWithLocation(
+                        g, m, "SOS", "NORMAL", "SOS_SENT", 0, 0.0, wallNow, loc);
+                dispatchSnapshot();
+            });
+        }
+        if (trackingRequested && isBluetoothOn()) {
+            restartAdvertisingOnly();
+        }
+        updateNotificationNow();
+        dispatchSnapshot();
+    }
+
+    public void acknowledgeSos() {
+        sosPolicy.acknowledgeAll();
+        if (alertManager != null) {
+            alertManager.silenceSosAlarm();
+        }
+        if (debugLogExporter != null && debugLogExporter.isLogging()) {
+            debugLogExporter.logNote("Remote SOS acknowledged", SystemClock.elapsedRealtime());
+        }
+        dispatchSnapshot();
+    }
+
     public void triggerTestAlarm() {
         if (alertManager != null) {
             alertManager.startTestAlarm();
@@ -544,6 +612,7 @@ public class TetherService extends Service {
         String csvPath = debugLogExporter != null ? debugLogExporter.getActiveFilePath() : "";
         long csvRows = debugLogExporter != null ? debugLogExporter.getLoggedRowCount() : 0L;
         boolean ringing = alertManager != null && alertManager.isRinging();
+        boolean sosRinging = alertManager != null && alertManager.isSosRinging();
         return new ServiceSnapshot(
                 state,
                 statusMessage,
@@ -562,11 +631,15 @@ public class TetherService extends Service {
                 lastTransitionSummary,
                 ringing,
                 alarmPolicy.hasActiveSnooze(),
+                selfSosActive,
+                sosRinging,
                 alarmPolicy.isFarAlertEnabled(),
                 alarmPolicy.isLostAlarmEnabled(),
                 scanRefreshCount,
                 PermissionHelper.isIgnoringBatteryOptimizations(this),
+                lastSavedGpsSummary,
                 alarmPolicy.getUnacknowledgedLostIdsSorted(),
+                sosPolicy.getActiveSosIdsSorted(),
                 new HashMap<>(memberLabels),
                 sightingStore.getSnapshotSorted(),
                 memberTracker.getSnapshotsSorted(now));
@@ -574,15 +647,25 @@ public class TetherService extends Service {
 
     private boolean enterForegroundSafely() {
         Notification notification = buildNotification("Starting BLE tracking");
+        int baseType = 0;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            baseType = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE;
+        }
+        int desiredType = baseType;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                && PermissionHelper.hasLocationPermission(this)) {
+            desiredType |= ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION;
+        }
         try {
-            int fgsType = 0;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                fgsType = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE;
-            }
-            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, fgsType);
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, desiredType);
             return true;
         } catch (SecurityException e) {
-            return false;
+            try {
+                ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, baseType);
+                return true;
+            } catch (SecurityException ignored) {
+                return false;
+            }
         }
     }
 
@@ -662,17 +745,21 @@ public class TetherService extends Service {
                 return;
             }
             sequence = (sequence + 1) & 0xFF;
+            int flags = selfSosActive ? BlePacket.FLAG_SOS : 0;
             BlePacket packet = new BlePacket(
                     PacketCodec.PROTOCOL_VERSION,
                     activeGroupId,
                     activeMemberId,
-                    0,
+                    flags,
                     0,
                     sequence);
             byte[] payload = PacketCodec.encode(packet);
 
+            int advMode = selfSosActive
+                    ? AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY
+                    : AdvertiseSettings.ADVERTISE_MODE_BALANCED;
             AdvertiseSettings settings = new AdvertiseSettings.Builder()
-                    .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_BALANCED)
+                    .setAdvertiseMode(advMode)
                     .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH)
                     .setConnectable(false)
                     .setTimeout(0)
@@ -756,11 +843,25 @@ public class TetherService extends Service {
         advertiseRequested = false;
     }
 
+    private void restartAdvertisingOnly() {
+        if (advertiser != null && (advertising || advertiseRequested)) {
+            try {
+                advertiser.stopAdvertising(advertiseCallback);
+            } catch (SecurityException | IllegalStateException ignored) {
+            }
+        }
+        advertising = false;
+        advertiseRequested = false;
+        startAdvertising();
+    }
+
     private void stopTrackingAndSelf() {
         trackingRequested = false;
+        selfSosActive = false;
         mainHandler.removeCallbacks(trackerTickRunnable);
         stopBleOperationsOnly();
         alarmPolicy.reset();
+        sosPolicy.reset();
         if (alertManager != null) {
             alertManager.clearAll();
         }
@@ -793,6 +894,10 @@ public class TetherService extends Service {
             if (transition != null) {
                 onMemberTransition(transition, now);
             }
+            SosPolicy.Action sosAction = sosPolicy.onPacket(packet.getMemberId(), packet.isSos());
+            if (sosAction != SosPolicy.Action.NONE) {
+                handleSosAction(sosAction, packet, rawRssi, now);
+            }
             if (debugLogExporter != null && debugLogExporter.isLogging()) {
                 MemberStatus status = memberTracker.getMemberStatus(packet.getMemberId(), now);
                 debugLogExporter.logPacket(status, now);
@@ -801,6 +906,43 @@ public class TetherService extends Service {
             dispatchSnapshot();
         } else if (sightingStore.isDuplicateSelfIdDetected()) {
             dispatchSnapshot();
+        }
+    }
+
+    private void handleSosAction(
+            SosPolicy.Action sosAction,
+            BlePacket packet,
+            int rawRssi,
+            long nowElapsedMs) {
+        if (sosAction == SosPolicy.Action.SOS_START_OR_UPDATE && alertManager != null) {
+            String summary = formatMemberListNames(sosPolicy.getUnacknowledgedSosIdsSorted());
+            alertManager.startOrUpdateSosAlarm(summary);
+            if (packet.isSos()) {
+                String tag = formatMemberTag(packet.getMemberId());
+                if (debugLogExporter != null && debugLogExporter.isLogging()) {
+                    debugLogExporter.logNote("SOS received from " + tag, nowElapsedMs);
+                }
+                if (locationProvider != null && groupRepository != null) {
+                    int g = activeGroupId;
+                    long wallNow = System.currentTimeMillis();
+                    MemberStatus st = memberTracker.getMemberStatus(packet.getMemberId(), nowElapsedMs);
+                    double filtered = st != null ? st.getFilteredRssiDbm() : rawRssi;
+                    locationProvider.captureSnapshotAsync(loc -> {
+                        if (loc != null) {
+                            lastSavedGpsSummary = "SOS " + tag + " · " + loc.formatCoordinates();
+                        }
+                        groupRepository.recordEventWithLocation(
+                                g, packet.getMemberId(), "SOS", "ACTIVE", "SOS",
+                                rawRssi, filtered, wallNow, loc);
+                        dispatchSnapshot();
+                    });
+                }
+            }
+        } else if (sosAction == SosPolicy.Action.SOS_CLEAR && alertManager != null) {
+            alertManager.silenceSosAlarm();
+            if (debugLogExporter != null && debugLogExporter.isLogging()) {
+                debugLogExporter.logNote("SOS cleared", nowElapsedMs);
+            }
         }
     }
 
@@ -814,13 +956,45 @@ public class TetherService extends Service {
                 transition.getNewState().name(),
                 transition.getFilteredRssiDbm());
         if (groupRepository != null) {
-            groupRepository.recordTransition(activeGroupId, transition, System.currentTimeMillis());
+            long wallNow = System.currentTimeMillis();
+            int g = activeGroupId;
+            boolean needsGps = transition.getNewState() == MemberState.FAR
+                    || transition.getNewState() == MemberState.LOST;
+            if (needsGps && locationProvider != null) {
+                locationProvider.captureSnapshotAsync(loc -> {
+                    if (loc != null) {
+                        lastSavedGpsSummary = label + " " + transition.getNewState().name()
+                                + " · " + loc.formatCoordinates();
+                    }
+                    groupRepository.recordTransition(g, transition, wallNow, loc);
+                    dispatchSnapshot();
+                });
+            } else {
+                LocationSnapshot cached = locationProvider != null
+                        ? locationProvider.getBestLastKnown()
+                        : null;
+                groupRepository.recordTransition(g, transition, wallNow, cached);
+            }
         }
         if (debugLogExporter != null && debugLogExporter.isLogging()) {
             debugLogExporter.logTransition(transition);
         }
         AlarmPolicy.Action action = alarmPolicy.onTransition(transition, nowElapsedMs);
         applyAlarmAction(action, transition.getMemberId());
+    }
+
+    private String formatMemberListNames(List<Integer> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return "group member";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < ids.size(); i++) {
+            if (i > 0) {
+                sb.append(", ");
+            }
+            sb.append(formatMemberTag(ids.get(i)));
+        }
+        return sb.toString();
     }
 
     private String formatMemberTag(int memberId) {
