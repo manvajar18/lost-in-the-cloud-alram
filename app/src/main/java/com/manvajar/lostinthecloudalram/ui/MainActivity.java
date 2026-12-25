@@ -12,6 +12,9 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.manvajar.lostinthecloudalram.R;
 import com.manvajar.lostinthecloudalram.ble.BleCapabilityChecker;
@@ -75,6 +78,13 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+
+        // Apply system-bar insets so content never sits under the status bar on Android 15–17.
+        ViewCompat.setOnApplyWindowInsetsListener(binding.rootScroll, (view, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return windowInsets;
+        });
 
         prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         selectedMemberId = prefs.getInt(KEY_MEMBER_ID, 1);

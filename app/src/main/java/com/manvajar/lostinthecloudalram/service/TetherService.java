@@ -152,11 +152,13 @@ public class TetherService extends Service {
         }
     }
 
+    // Process-wide so Android's 5-starts-in-30s scan limit is enforced even across Stop -> Start.
+    private static final ScanStartGuard SCAN_START_GUARD = new ScanStartGuard();
+
     private final IBinder binder = new LocalBinder();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final RawSightingStore sightingStore = new RawSightingStore();
     private final MemberTracker memberTracker = new MemberTracker(TrackerConfig.normal());
-    private final ScanStartGuard scanStartGuard = new ScanStartGuard();
     private DebugLogExporter debugLogExporter;
 
     private BluetoothAdapter bluetoothAdapter;
@@ -452,7 +454,7 @@ public class TetherService extends Service {
 
         long now = SystemClock.elapsedRealtime();
         if (!scanning) {
-            long waitMs = scanStartGuard.remainingCooldownMs(now);
+            long waitMs = SCAN_START_GUARD.remainingCooldownMs(now);
             if (waitMs > 0L) {
                 long waitSec = (waitMs + 999L) / 1000L;
                 setState(State.THROTTLED, "Wait " + waitSec + "s before restarting BLE scan");
@@ -480,7 +482,7 @@ public class TetherService extends Service {
                     .setScanMode(ScanSettings.SCAN_MODE_BALANCED)
                     .setReportDelay(0L)
                     .build();
-            scanStartGuard.recordStart(nowElapsedMs);
+            SCAN_START_GUARD.recordStart(nowElapsedMs);
             scanner.startScan(filters, settings, scanCallback);
             scanning = true;
             setState(

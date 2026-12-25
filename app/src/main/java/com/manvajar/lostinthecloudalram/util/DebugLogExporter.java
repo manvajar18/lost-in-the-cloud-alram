@@ -97,7 +97,7 @@ public final class DebugLogExporter {
                 status.getState().name(),
                 status.isSos() ? 1 : 0,
                 status.getLastSequence());
-        enqueueLine(line);
+        enqueueLine(line, false);
     }
 
     public void logTransition(MemberTransition transition) {
@@ -118,7 +118,7 @@ public final class DebugLogExporter {
                 transition.getFilteredRssiDbm(),
                 transition.getNewState().name(),
                 note);
-        enqueueLine(line);
+        enqueueLine(line, true);
     }
 
     public void logNote(String note, long nowElapsedMs) {
@@ -134,7 +134,7 @@ public final class DebugLogExporter {
                 groupCode,
                 selfMemberId,
                 safe);
-        enqueueLine(line);
+        enqueueLine(line, true);
     }
 
     public void stopSession() {
@@ -163,7 +163,7 @@ public final class DebugLogExporter {
         return rowCount.get();
     }
 
-    private void enqueueLine(String line) {
+    private void enqueueLine(String line, boolean flushImmediately) {
         writerExecutor.execute(() -> {
             if (writer == null) {
                 return;
@@ -172,7 +172,7 @@ public final class DebugLogExporter {
                 writer.write(line);
                 writer.newLine();
                 long count = rowCount.incrementAndGet();
-                if (count % 5L == 0L) {
+                if (flushImmediately || count % 5L == 0L) {
                     writer.flush();
                 }
             } catch (IOException e) {
