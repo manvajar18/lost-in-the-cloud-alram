@@ -91,6 +91,8 @@ public class TetherService extends Service {
     private static final long UI_TICK_INTERVAL_MS = 1_000L;
     // Safely refreshes a continuous scan every 22 minutes (under Android's 30-min downgrade).
     private static final long SCAN_REFRESH_INTERVAL_MS = 22L * 60L * 1000L;
+    // Cooldown protecting Finder mode switches against Android's 5-starts-in-30s scan limit.
+    private static final long FINDER_SWITCH_COOLDOWN_MS = 10_000L;
 
     public enum State {
         STOPPED,
@@ -121,6 +123,7 @@ public class TetherService extends Service {
         public final boolean alarmSnoozed;
         public final boolean sosBroadcasting;
         public final boolean sosRinging;
+        public final boolean finderLowLatencyActive;
         public final boolean farAlertEnabled;
         public final boolean lostAlarmEnabled;
         public final int scanRefreshCount;
@@ -152,6 +155,7 @@ public class TetherService extends Service {
                 boolean alarmSnoozed,
                 boolean sosBroadcasting,
                 boolean sosRinging,
+                boolean finderLowLatencyActive,
                 boolean farAlertEnabled,
                 boolean lostAlarmEnabled,
                 int scanRefreshCount,
@@ -181,6 +185,7 @@ public class TetherService extends Service {
             this.alarmSnoozed = alarmSnoozed;
             this.sosBroadcasting = sosBroadcasting;
             this.sosRinging = sosRinging;
+            this.finderLowLatencyActive = finderLowLatencyActive;
             this.farAlertEnabled = farAlertEnabled;
             this.lostAlarmEnabled = lostAlarmEnabled;
             this.scanRefreshCount = scanRefreshCount;
@@ -229,6 +234,10 @@ public class TetherService extends Service {
     private boolean advertising;
     private boolean advertiseRequested;
     private boolean selfSosActive;
+    private boolean finderModeDesired;
+    private boolean finderLowLatencyActive;
+    private long lastModeSwitchElapsedMs;
+    private final Runnable applyFinderModeRunnable = this::applyDesiredScanModeNow;
     private int activeGroupId = TEST_GROUP_ID;
     private int activeMemberId = 1;
     private int sequence;
@@ -440,6 +449,7 @@ public class TetherService extends Service {
     @Override
     public void onDestroy() {
         mainHandler.removeCallbacks(trackerTickRunnable);
+        mainHandler.removeCallbacks(applyFinderModeRunnable);
         stopBleOperationsOnly();
         trackingRequested = false;
         if (alertManager != null) {
@@ -598,6 +608,45 @@ public class TetherService extends Service {
         });
     }
 
+    public void setFinderModeEnabled(boolean enabled) {
+        if (finderModeDesired == enabled) {
+            return;
+        }
+        finderModeDesired = enabled;
+        applyDesiredScanModeNow();
+    }
+
+    private void applyDesiredScanModeNow() {
+        mainHandler.removeCallbacks(applyFinderModeRunnable);
+        if (!trackingRequested || !scanning || !isBluetoothOn()) {
+            return;
+        }
+        if (finderLowLatencyActive == finderModeDesired) {
+            return;
+        }
+        long now = SystemClock.elapsedRealtime();
+        long elapsed = now - lastModeSwitchElapsedMs;
+        if (lastModeSwitchElapsedMs > 0L && elapsed < FINDER_SWITCH_COOLDOWN_MS) {
+            mainHandler.postDelayed(applyFinderModeRunnable, FINDER_SWITCH_COOLDOWN_MS - elapsed);
+            return;
+        }
+        if (!SCAN_START_GUARD.canStart(now)) {
+            long waitMs = Math.max(2_000L, SCAN_START_GUARD.remainingCooldownMs(now));
+            mainHandler.postDelayed(applyFinderModeRunnable, waitMs);
+            return;
+        }
+        if (scanner != null) {
+            try {
+                scanner.stopScan(scanCallback);
+            } catch (SecurityException | IllegalStateException ignored) {
+            }
+        }
+        scanning = false;
+        finderLowLatencyActive = finderModeDesired;
+        lastModeSwitchElapsedMs = now;
+        startScanning(now);
+    }
+
     public Set<Integer> getSeenRemoteMemberIds() {
         Set<Integer> ids = new HashSet<>();
         for (RawSighting s : sightingStore.getSnapshotSorted()) {
@@ -633,6 +682,7 @@ public class TetherService extends Service {
                 alarmPolicy.hasActiveSnooze(),
                 selfSosActive,
                 sosRinging,
+                finderLowLatencyActive,
                 alarmPolicy.isFarAlertEnabled(),
                 alarmPolicy.isLostAlarmEnabled(),
                 scanRefreshCount,
@@ -712,8 +762,11 @@ public class TetherService extends Service {
             }
             List<ScanFilter> filters = Collections.singletonList(
                     BleScanFilterFactory.forGroup(activeGroupId));
+            int scanMode = finderLowLatencyActive
+                    ? ScanSettings.SCAN_MODE_LOW_LATENCY
+                    : ScanSettings.SCAN_MODE_BALANCED;
             ScanSettings settings = new ScanSettings.Builder()
-                    .setScanMode(ScanSettings.SCAN_MODE_BALANCED)
+                    .setScanMode(scanMode)
                     .setReportDelay(0L)
                     .build();
             SCAN_START_GUARD.recordStart(nowElapsedMs);
@@ -858,7 +911,10 @@ public class TetherService extends Service {
     private void stopTrackingAndSelf() {
         trackingRequested = false;
         selfSosActive = false;
+        finderModeDesired = false;
+        finderLowLatencyActive = false;
         mainHandler.removeCallbacks(trackerTickRunnable);
+        mainHandler.removeCallbacks(applyFinderModeRunnable);
         stopBleOperationsOnly();
         alarmPolicy.reset();
         sosPolicy.reset();

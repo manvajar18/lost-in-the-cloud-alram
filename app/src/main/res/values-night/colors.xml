@@ -1,0 +1,38 @@
+<resources>
+    <!-- Ink dark neutral ramp (tuned for night Liquid Glass with 4.5:1+ contrast) -->
+    <color name="canvas_top">#0B0F17</color>
+    <color name="canvas_bottom">#131B29</color>
+    <color name="canvas_sheen">#286EA8FE</color>
+
+    <color name="glass_fill">#BF161D2B</color>
+    <color name="glass_fill_raised">#CC1F293B</color>
+    <color name="glass_fill_nav">#F0131A26</color>
+    <color name="glass_nav_active">#246EA8FE</color>
+    <color name="glass_stroke">#20EEF2F7</color>
+    <color name="glass_specular_top">#2EFFFFFF</color>
+
+    <color name="text_primary">#EEF2F7</color>
+    <color name="text_secondary">#A3B1C6</color>
+    <color name="text_muted">#7E8DA3</color>
+
+    <!-- Single cobalt-sky accent (7.5:1 on dark card, 8.3:1 dark ink on accent) -->
+    <color name="accent">#6EA8FE</color>
+    <color name="accent_on">#0B0F17</color>
+    <color name="accent_soft">#226EA8FE</color>
+
+    <!-- Restrained semantic colors -->
+    <color name="state_near">#4ADE80</color>
+    <color name="state_near_bg">#224ADE80</color>
+    <color name="state_far">#FBBF24</color>
+    <color name="state_far_bg">#22FBBF24</color>
+    <color name="state_lost">#F87171</color>
+    <color name="state_lost_bg">#28DC2626</color>
+    <color name="state_lost_on">#0B0F17</color>
+
+    <color name="dial_ring_base">#22EEF2F7</color>
+    <color name="dial_warmer">#FB923C</color>
+    <color name="dial_cooler">#60A5FA</color>
+    <color name="dial_holding">#4ADE80</color>
+
+    <color name="ripple_neutral">#22EEF2F7</color>
+</resources>

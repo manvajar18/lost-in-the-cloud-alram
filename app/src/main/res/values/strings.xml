@@ -1,66 +1,144 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Lost in the Cloud Alram</string>
-    <string name="phase_badge">Phase 5 · SOS broadcast &amp; offline last-seen GPS</string>
-    <string name="section_sos">SOS emergency &amp; offline GPS</string>
+
+    <!-- Bottom navigation (5 screens) -->
+    <string name="nav_live">Live</string>
+    <string name="nav_finder">Finder</string>
+    <string name="nav_group">Group</string>
+    <string name="nav_history">History</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Common -->
+    <string name="state_near">Near</string>
+    <string name="state_far">Far</string>
+    <string name="state_lost">Lost</string>
+    <string name="state_stopped">Stopped</string>
+    <string name="member_numbered">Member #%1$d</string>
+    <string name="member_with_id">%1$s (#%2$d)</string>
+    <string name="age_seconds">%1$.1fs ago</string>
+    <string name="limit_notice">Short-range Bluetooth LE helper. Bodies and bags weaken signals, so exact distance in metres is never shown. Keep Bluetooth enabled and do not rely on this app alone for safety</string>
+
+    <!-- Live screen -->
+    <string name="live_title">Live proximity</string>
+    <string name="btn_start_tracking">Start tracking</string>
+    <string name="btn_stop_tracking">Stop</string>
+    <string name="label_count_near">Near</string>
+    <string name="label_count_far">Far</string>
+    <string name="label_count_lost">Lost</string>
+    <string name="status_idle">Ready to scan and broadcast</string>
+    <string name="status_tracking_fmt">%1$s · %2$s · #%3$d</string>
+    <string name="empty_live_title">No group member detected</string>
+    <string name="empty_live_body">Start tracking on each phone with Bluetooth enabled. Members appear here as soon as their signal arrives</string>
     <string name="btn_hold_sos">Hold 2s to send SOS</string>
     <string name="btn_cancel_sos">Cancel SOS broadcast</string>
     <string name="btn_ack_sos">Acknowledge SOS</string>
-    <string name="btn_open_last_gps">Open last GPS in maps</string>
-    <string name="channel_sos_name">SOS emergency alerts</string>
-    <string name="channel_sos_desc">Urgent sound and vibration when a group member triggers SOS</string>
-    <string name="alert_sos_title">Lost in the Cloud Alram · SOS</string>
-    <string name="section_group">Family group &amp; QR joining (Room DB)</string>
+    <string name="btn_snooze_1m">Snooze 1m</string>
+    <string name="btn_ack_alarm">I see them</string>
+    <string name="banner_lost_fmt">Lost signal: %1$s</string>
+    <string name="banner_sos_fmt">SOS active: %1$s</string>
+    <string name="banner_sos_ack_fmt">SOS active (silenced): %1$s</string>
+    <string name="banner_perm_missing">Bluetooth permissions are required before tracking can start</string>
+    <string name="btn_grant">Allow</string>
+
+    <!-- Finder screen -->
+    <string name="finder_title">Hot and cold finder</string>
+    <string name="finder_subtitle">Move slowly and watch whether the signal warms or cools</string>
+    <string name="finder_empty_title">No member to track yet</string>
+    <string name="finder_dial_idle">No signal</string>
+    <string name="finder_dial_waiting">Waiting</string>
+    <string name="finder_dial_lost_sub">Walk back</string>
+    <string name="finder_empty_body">Start tracking on the Live tab and wait for a group phone to appear</string>
+    <string name="finder_trend_warmer">Getting warmer</string>
+    <string name="finder_trend_cooler">Getting cooler</string>
+    <string name="finder_trend_steady">Holding steady</string>
+    <string name="finder_trend_lost">Signal lost — walk back toward last spot</string>
+    <string name="finder_mode_fast">Fast scan active</string>
+    <string name="finder_mode_balanced">Standard scan (cooling down)</string>
+    <string name="finder_meta_fmt">Smooth %1$.1f dBm · Raw %2$d dBm · %3$.1fs ago</string>
+    <string name="finder_no_metres">Exact distance in metres is not shown because crowds and bags weaken signal strength</string>
+
+    <!-- Group screen -->
+    <string name="group_title">Family group</string>
+    <string name="group_none_title">No saved group</string>
+    <string name="label_sos">SOS</string>
+    <string name="count_zero">0</string>
+    <string name="member_meta_fmt">%1$s · %2$s</string>
+    <string name="quick_id_1">#1</string>
+    <string name="quick_id_2">#2</string>
+    <string name="quick_id_3">#3</string>
+    <string name="quick_id_4">#4</string>
+    <string name="group_none_body" tools:ignore="TypographyDashes">Create a new group to generate a QR code, or scan a family member QR. Quick test mode uses group 4C43-0001</string>
+    <string name="qr_code_fallback_fmt">Code fallback: %1$s\nEach scanning phone receives its own unique member ID</string>
+    <string name="group_join_info_fmt">%1$s (%2$s)</string>
+    <string name="history_title_fmt">%1$s · %2$s</string>
+    <string name="history_meta_gps_fmt">%1$s\n%2$s</string>
+    <string name="history_meta_nogps_fmt">%1$s · %2$s</string>
+    <string name="group_meta_fmt">Code %1$s · My ID #%2$d</string>
     <string name="btn_create_group">Create group</string>
     <string name="btn_show_qr">Show QR</string>
     <string name="btn_scan_qr">Scan QR</string>
     <string name="btn_enter_code">Enter code</string>
-    <string name="btn_rename_member">Rename</string>
-    <string name="btn_leave_group">Leave</string>
-    <string name="btn_autofix_id">Pick new unique ID automatically</string>
-    <string name="group_none">No saved group yet (using test group 4C43-0001). Create a group or scan a QR code.</string>
-    <string name="section_tether">Live proximity tracker (filtered ScanFilter)</string>
-    <string name="label_member_id">Quick test member number (when no QR group is active)</string>
-    <string name="member_1">#1</string>
-    <string name="member_2">#2</string>
-    <string name="member_3">#3</string>
-    <string name="member_4">#4</string>
-    <string name="label_sensitivity">Zone sensitivity preset</string>
+    <string name="btn_rename_member">Rename member</string>
+    <string name="btn_leave_group">Leave group</string>
+    <string name="btn_autofix_id">Pick new unique ID</string>
+    <string name="label_saved_members">Members on this phone</string>
+    <string name="label_quick_test_id">Quick test member number</string>
+    <string name="duplicate_id_warning">Another phone is broadcasting your same member number. Pick a different number to prevent overwrites</string>
+
+    <!-- History screen -->
+    <string name="history_title">Sighting history</string>
+    <string name="history_count_fmt">%1$d events saved locally in Room</string>
+    <string name="history_empty_title">No events recorded yet</string>
+    <string name="history_empty_body">State changes (Near, Far, Lost) and SOS alerts appear here with your phone GPS coordinates when available</string>
+    <string name="btn_open_map">Map</string>
+    <string name="btn_open_last_gps">Open last GPS in maps</string>
+    <string name="label_no_gps">No GPS fix</string>
+    <string name="history_transition_fmt">%1$s to %2$s</string>
+    <string name="history_sos_sent">SOS broadcast sent</string>
+    <string name="history_sos_received">SOS received</string>
+
+    <!-- Settings screen -->
+    <string name="settings_title">Alarm settings</string>
+    <string name="section_sensitivity">Zone sensitivity</string>
     <string name="preset_close">Close</string>
     <string name="preset_normal">Normal</string>
     <string name="preset_wide">Wide</string>
-    <string name="btn_start_tracking">Start tracking</string>
-    <string name="btn_stop_tracking">Stop</string>
-    <string name="label_detected">Detected group members (no metres shown)</string>
-    <string name="empty_detected">No other group phone detected yet</string>
-    <string name="duplicate_id_warning">Warning: another phone is broadcasting your same member number. Pick a different number on one phone.</string>
-    <string name="section_csv">Field-test CSV logger (local, private)</string>
+    <string name="sensitivity_hint">Use Close in dense crowds, Normal for general fairs, and Wide inside parks or thick bags</string>
+    <string name="section_alarms">Alerts and sound</string>
+    <string name="switch_lost_alarm">Ring alarm when a member is Lost</string>
+    <string name="switch_far_alert">Gentle buzz when a member moves Far</string>
+    <string name="btn_test_alarm">Test alarm (3s)</string>
+    <string name="section_survival">Background survival</string>
+    <string name="battery_unrestricted">Battery optimization: Unrestricted</string>
+    <string name="battery_optimized">Battery optimization: Restricted (allow unrestricted for screen-off tracking)</string>
+    <string name="btn_battery_settings">Battery settings</string>
+    <string name="btn_request_permissions">Request permissions</string>
+    <string name="btn_app_settings">App settings</string>
+    <string name="section_csv">Field-test CSV logger</string>
     <string name="btn_csv_start">Start CSV</string>
     <string name="btn_csv_stop">Stop CSV</string>
     <string name="note_open">Open</string>
     <string name="note_pocket">Pocket</string>
     <string name="note_bag">Bag</string>
     <string name="note_crowd">Crowd</string>
-    <string name="section_alarms">Alarm &amp; screen-off survival</string>
-    <string name="switch_lost_alarm">Ring alarm when a member is Lost</string>
-    <string name="switch_far_alert">Gentle buzz when a member moves Far</string>
-    <string name="btn_test_alarm">Test alarm (3s)</string>
-    <string name="btn_snooze_1m">Snooze 1m</string>
-    <string name="btn_ack_alarm">I see them</string>
-    <string name="btn_battery_settings">Battery settings</string>
-    <string name="channel_lost_name">Lost member alarm</string>
-    <string name="channel_lost_desc">Urgent sound and vibration when a tracked group member is Lost</string>
-    <string name="channel_far_name">Far &amp; Bluetooth warnings</string>
-    <string name="channel_far_desc">Gentle vibration alerts when a member drifts Far or Bluetooth turns off</string>
-    <string name="alert_lost_title">Lost in the Cloud Alram · Member Lost</string>
-    <string name="alert_bt_off_title">Bluetooth is OFF</string>
-    <string name="alert_bt_off_body">Group tracking is paused until Bluetooth is turned back on.</string>
+    <string name="csv_stopped">CSV stopped (saved in app-private filesDir/debug_logs)</string>
+    <string name="csv_recording_fmt">Recording · %1$d rows\n%2$s</string>
+    <string name="csv_saved_fmt">Saved · %1$d rows\n%2$s</string>
+    <string name="section_diagnostics">Hardware and protocol diagnostics</string>
+    <string name="btn_refresh">Refresh</string>
+    <string name="scan_refreshes_fmt">Scan refreshes: %1$d (auto every 22m)</string>
+
+    <!-- Notifications -->
     <string name="channel_status_name">Proximity tracking status</string>
     <string name="channel_status_desc">Persistent notification while scanning and broadcasting for your group</string>
-    <string name="section_codec">Packet contract self-test</string>
-    <string name="section_ble">Bluetooth LE hardware check</string>
-    <string name="section_permissions">Runtime permissions</string>
-    <string name="btn_request_permissions">Request permissions</string>
-    <string name="btn_refresh">Refresh status</string>
-    <string name="btn_app_settings">App settings</string>
-    <string name="limit_notice">Helper only: BLE range is short and Bluetooth must stay on. No internet permission is requested.</string>
+    <string name="channel_lost_name">Lost member alarm</string>
+    <string name="channel_lost_desc">Urgent sound and vibration when a tracked group member is Lost</string>
+    <string name="channel_far_name">Far and Bluetooth warnings</string>
+    <string name="channel_far_desc">Gentle vibration alerts when a member drifts Far or Bluetooth turns off</string>
+    <string name="channel_sos_name">SOS emergency alerts</string>
+    <string name="channel_sos_desc">Urgent sound and vibration when a group member triggers SOS</string>
+    <string name="alert_lost_title">Lost in the Cloud Alram · Member Lost</string>
+    <string name="alert_sos_title">Lost in the Cloud Alram · SOS</string>
+    <string name="alert_bt_off_title">Bluetooth is OFF</string>
+    <string name="alert_bt_off_body">Group tracking is paused until Bluetooth is turned back on</string>
 </resources>

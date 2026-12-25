@@ -1,0 +1,274 @@
+package com.manvajar.lostinthecloudalram.ui;
+
+import android.animation.ValueAnimator;
+import android.annotation.SuppressLint;
+import android.content.Context;
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
+
+import com.manvajar.lostinthecloudalram.R;
+import com.manvajar.lostinthecloudalram.ble.MemberState;
+import com.manvajar.lostinthecloudalram.ble.MemberStatus;
+import com.manvajar.lostinthecloudalram.ble.PacketCodec;
+import com.manvajar.lostinthecloudalram.ble.PermissionHelper;
+import com.manvajar.lostinthecloudalram.databinding.FragmentLiveBinding;
+import com.manvajar.lostinthecloudalram.service.TetherService;
+import com.manvajar.lostinthecloudalram.ui.adapter.MemberListAdapter;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Primary Live screen showing group state counts, active alerts, tracked members, Start/Stop
+ * tracking, and the pocket-safe 2-second press-and-hold SOS control.
+ */
+public class LiveFragment extends Fragment implements TetherHost.SnapshotObserver {
+
+    private static final long SOS_HOLD_DURATION_MS = 2_000L;
+
+    private FragmentLiveBinding binding;
+    private TetherHost host;
+    private MemberListAdapter adapter;
+    private boolean selfSosActive;
+    private ValueAnimator sosAnimator;
+
+    @Override
+    public void onAttach(@NonNull Context context) {
+        super.onAttach(context);
+        host = (TetherHost) context;
+    }
+
+    @Nullable
+    @Override
+    public View onCreateView(
+            @NonNull LayoutInflater inflater,
+            @Nullable ViewGroup container,
+            @Nullable Bundle savedInstanceState) {
+        binding = FragmentLiveBinding.inflate(inflater, container, false);
+        return binding.getRoot();
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        adapter = new MemberListAdapter(memberId -> host.openFinderForMember(memberId));
+        binding.recyclerMembers.setLayoutManager(new LinearLayoutManager(requireContext()));
+        binding.recyclerMembers.setAdapter(adapter);
+
+        binding.btnGrantPerm.setOnClickListener(v -> host.requestMissingPermissions());
+        binding.btnStartTracking.setOnClickListener(v -> host.startTracking());
+        binding.btnStopTracking.setOnClickListener(v -> host.stopTracking());
+        binding.btnAckSos.setOnClickListener(v -> {
+            TetherService svc = host.getTetherService();
+            if (svc != null) {
+                svc.acknowledgeSos();
+            }
+        });
+        binding.btnSnoozeLost.setOnClickListener(v -> {
+            TetherService svc = host.getTetherService();
+            if (svc != null) {
+                svc.snoozeAlarm();
+            }
+        });
+        binding.btnAckLost.setOnClickListener(v -> {
+            TetherService svc = host.getTetherService();
+            if (svc != null) {
+                svc.acknowledgeAllAlarms();
+            }
+        });
+        setupSosHold();
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        host.registerSnapshotObserver(this);
+        onSnapshotUpdated(host.getLatestSnapshot());
+    }
+
+    @Override
+    public void onStop() {
+        host.unregisterSnapshotObserver(this);
+        cancelSosAnimator();
+        super.onStop();
+    }
+
+    @Override
+    public void onDestroyView() {
+        cancelSosAnimator();
+        binding = null;
+        super.onDestroyView();
+    }
+
+    @Override
+    public void onSnapshotUpdated(@Nullable TetherService.ServiceSnapshot snapshot) {
+        if (binding == null) {
+            return;
+        }
+        boolean hasBlePerms = PermissionHelper.hasBlePermissions(requireContext());
+        binding.bannerPermission.setVisibility(hasBlePerms ? View.GONE : View.VISIBLE);
+
+        if (snapshot == null || snapshot.state == TetherService.State.STOPPED) {
+            selfSosActive = false;
+            binding.btnHoldSos.setText(R.string.btn_hold_sos);
+            binding.progressSosHold.setProgress(0);
+            binding.textLiveStatusLine.setText(R.string.status_idle);
+            binding.textCountNear.setText("0");
+            binding.textCountFar.setText("0");
+            binding.textCountLost.setText("0");
+            binding.bannerRemoteSos.setVisibility(View.GONE);
+            binding.bannerLostAlarm.setVisibility(View.GONE);
+            adapter.submitData(Collections.emptyList(), Collections.emptyMap(), 0L);
+            binding.emptyMembers.setVisibility(View.VISIBLE);
+            return;
+        }
+
+        selfSosActive = snapshot.sosBroadcasting;
+        binding.btnHoldSos.setText(
+                selfSosActive ? R.string.btn_cancel_sos : R.string.btn_hold_sos);
+
+        String code = PacketCodec.formatGroupCode(snapshot.groupId);
+        binding.textLiveStatusLine.setText(getString(
+                R.string.status_tracking_fmt, snapshot.statusMessage, code, snapshot.memberId));
+
+        int near = 0;
+        int far = 0;
+        int lost = 0;
+        for (MemberStatus s : snapshot.memberStatuses) {
+            if (s.getState() == MemberState.NEAR) {
+                near++;
+            } else if (s.getState() == MemberState.FAR) {
+                far++;
+            } else {
+                lost++;
+            }
+        }
+        binding.textCountNear.setText(String.valueOf(near));
+        binding.textCountFar.setText(String.valueOf(far));
+        binding.textCountLost.setText(String.valueOf(lost));
+
+        Map<Integer, String> labels =
+                snapshot.memberLabels != null ? snapshot.memberLabels : Collections.emptyMap();
+
+        if (snapshot.activeSosIds != null && !snapshot.activeSosIds.isEmpty()) {
+            binding.bannerRemoteSos.setVisibility(View.VISIBLE);
+            String who = joinNames(snapshot.activeSosIds, labels);
+            binding.textRemoteSos.setText(getString(
+                    snapshot.sosRinging ? R.string.banner_sos_fmt : R.string.banner_sos_ack_fmt,
+                    who));
+            binding.btnAckSos.setVisibility(snapshot.sosRinging ? View.VISIBLE : View.GONE);
+        } else {
+            binding.bannerRemoteSos.setVisibility(View.GONE);
+        }
+
+        if (snapshot.alarmRinging && snapshot.unacknowledgedLostIds != null) {
+            binding.bannerLostAlarm.setVisibility(View.VISIBLE);
+            binding.textLostBanner.setText(getString(
+                    R.string.banner_lost_fmt,
+                    joinNames(snapshot.unacknowledgedLostIds, labels)));
+        } else {
+            binding.bannerLostAlarm.setVisibility(View.GONE);
+        }
+
+        adapter.submitData(snapshot.memberStatuses, labels, snapshot.nowElapsedMs);
+        binding.emptyMembers.setVisibility(
+                snapshot.memberStatuses.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private void setupSosHold() {
+        binding.btnHoldSos.setOnTouchListener((v, event) -> {
+            int action = event.getActionMasked();
+            TetherService svc = host.getTetherService();
+            if (selfSosActive) {
+                if (action == MotionEvent.ACTION_UP) {
+                    v.performClick();
+                    if (svc != null) {
+                        svc.setSelfSosActive(false);
+                    }
+                }
+                return true;
+            }
+            if (svc == null) {
+                if (action == MotionEvent.ACTION_UP) {
+                    v.performClick();
+                    Toast.makeText(
+                            requireContext(),
+                            R.string.status_idle,
+                            Toast.LENGTH_SHORT).show();
+                }
+                return true;
+            }
+            if (action == MotionEvent.ACTION_DOWN) {
+                startSosAnimator();
+                return true;
+            }
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                cancelSosAnimator();
+                v.performClick();
+                return true;
+            }
+            return false;
+        });
+    }
+
+    private void startSosAnimator() {
+        cancelSosAnimator();
+        binding.progressSosHold.setVisibility(View.VISIBLE);
+        sosAnimator = ValueAnimator.ofInt(0, 100);
+        sosAnimator.setDuration(SOS_HOLD_DURATION_MS);
+        sosAnimator.addUpdateListener(anim -> {
+            if (binding == null) {
+                return;
+            }
+            int progress = (int) anim.getAnimatedValue();
+            binding.progressSosHold.setProgress(progress);
+            if (progress >= 100 && !selfSosActive) {
+                cancelSosAnimator();
+                TetherService svc = host.getTetherService();
+                if (svc != null) {
+                    svc.setSelfSosActive(true);
+                }
+            }
+        });
+        sosAnimator.start();
+    }
+
+    private void cancelSosAnimator() {
+        if (sosAnimator != null) {
+            sosAnimator.cancel();
+            sosAnimator = null;
+        }
+        if (binding != null) {
+            binding.progressSosHold.setProgress(0);
+            binding.progressSosHold.setVisibility(View.GONE);
+        }
+    }
+
+    private String joinNames(List<Integer> ids, Map<Integer, String> labels) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < ids.size(); i++) {
+            if (i > 0) {
+                sb.append(", ");
+            }
+            int id = ids.get(i);
+            String custom = labels.get(id);
+            if (custom != null && !custom.isEmpty() && !custom.startsWith("Member #")) {
+                sb.append(getString(R.string.member_with_id, custom, id));
+            } else {
+                sb.append(getString(R.string.member_numbered, id));
+            }
+        }
+        return sb.toString();
+    }
+}

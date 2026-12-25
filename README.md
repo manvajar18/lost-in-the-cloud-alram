@@ -16,7 +16,7 @@ Offline Android (Java) family proximity helper for fairs, festivals, and crowded
 - [x] **Phase 3** — Alarm system (`USAGE_ALARM`), snooze, and screen-off / soak survival
 - [x] **Phase 4** — Room database, QR group joining (ZXing), unique member IDs
 - [x] **Phase 5** — SOS broadcast bit and offline last-seen GPS (`LocationManager`)
-- [ ] **Phase 6** — Full 5-screen UI + local `unslop` design pass
+- [x] **Phase 6** — Full 5-screen UI + local `unslop` design pass (Liquid Glass + Ink)
 - [ ] **Phase 7** — Field testing (open ground, crowd, pockets/bags), threshold tuning, summary report
 
 ## BLE Packet Layout (Phase 0 Contract)

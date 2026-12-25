@@ -1,9 +1,38 @@
 <resources>
-    <color name="bg_surface">#F6F6F7</color>
-    <color name="bg_card">#FFFFFF</color>
-    <color name="border_subtle">#1A111318</color>
-    <color name="text_primary">#111318</color>
-    <color name="text_secondary">#525866</color>
-    <color name="accent">#1E3A5F</color>
+    <!-- Ink light neutral ramp (tuned for restrained Liquid Glass + daylight legibility) -->
+    <color name="canvas_top">#F2F5FA</color>
+    <color name="canvas_bottom">#E2E8F1</color>
+    <color name="canvas_sheen">#241E4D8C</color>
+
+    <color name="glass_fill">#DCFFFFFF</color>
+    <color name="glass_fill_raised">#EBF0F6</color>
+    <color name="glass_fill_nav">#F2FFFFFF</color>
+    <color name="glass_nav_active">#141E4D8C</color>
+    <color name="glass_stroke">#1A0F172A</color>
+    <color name="glass_specular_top">#CCFFFFFF</color>
+
+    <color name="text_primary">#111827</color>
+    <color name="text_secondary">#475569</color>
+    <color name="text_muted">#64748B</color>
+
+    <!-- Single cobalt accent (8.3:1 on white) -->
+    <color name="accent">#1E4D8C</color>
     <color name="accent_on">#FFFFFF</color>
+    <color name="accent_soft">#1A1E4D8C</color>
+
+    <!-- Restrained semantic colors -->
+    <color name="state_near">#15803D</color>
+    <color name="state_near_bg">#1A15803D</color>
+    <color name="state_far">#B45309</color>
+    <color name="state_far_bg">#1FB45309</color>
+    <color name="state_lost">#B91C1C</color>
+    <color name="state_lost_bg">#1CB91C1C</color>
+    <color name="state_lost_on">#FFFFFF</color>
+
+    <color name="dial_ring_base">#220F172A</color>
+    <color name="dial_warmer">#C2410C</color>
+    <color name="dial_cooler">#1D4ED8</color>
+    <color name="dial_holding">#15803D</color>
+
+    <color name="ripple_neutral">#180F172A</color>
 </resources>

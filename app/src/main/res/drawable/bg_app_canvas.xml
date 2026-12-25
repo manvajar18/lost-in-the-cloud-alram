@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Subtle Ink vertical tone shift (zero hue gradient slop) -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="@color/canvas_top"
+                android:endColor="@color/canvas_bottom" />
+        </shape>
+    </item>
+    <!-- Whisper-soft optical sheen at top so liquid glass cards refract naturally -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:centerX="0.5"
+                android:centerY="0.06"
+                android:gradientRadius="380dp"
+                android:startColor="@color/canvas_sheen"
+                android:endColor="@android:color/transparent" />
+        </shape>
+    </item>
+</layer-list>

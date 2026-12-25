@@ -1,0 +1,182 @@
+package com.manvajar.lostinthecloudalram.ui;
+
+import android.content.Context;
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+
+import com.manvajar.lostinthecloudalram.R;
+import com.manvajar.lostinthecloudalram.ble.BleCapabilityChecker;
+import com.manvajar.lostinthecloudalram.ble.BlePacket;
+import com.manvajar.lostinthecloudalram.ble.PacketCodec;
+import com.manvajar.lostinthecloudalram.ble.PermissionHelper;
+import com.manvajar.lostinthecloudalram.ble.TrackerConfig;
+import com.manvajar.lostinthecloudalram.databinding.FragmentSettingsBinding;
+import com.manvajar.lostinthecloudalram.service.TetherService;
+
+/**
+ * Alarm Settings, sensitivity presets, background survival checks, field-test CSV logger, and
+ * collapsible hardware/protocol diagnostics.
+ */
+public class SettingsFragment extends Fragment implements TetherHost.SnapshotObserver {
+
+    private FragmentSettingsBinding binding;
+    private TetherHost host;
+    private boolean csvLogging;
+
+    @Override
+    public void onAttach(@NonNull Context context) {
+        super.onAttach(context);
+        host = (TetherHost) context;
+    }
+
+    @Nullable
+    @Override
+    public View onCreateView(
+            @NonNull LayoutInflater inflater,
+            @Nullable ViewGroup container,
+            @Nullable Bundle savedInstanceState) {
+        binding = FragmentSettingsBinding.inflate(inflater, container, false);
+        return binding.getRoot();
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+
+        applyPreset(host.getSelectedPresetName());
+        binding.togglePreset.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+            if (!isChecked) {
+                return;
+            }
+            if (checkedId == R.id.btnPresetClose) {
+                host.setSelectedPreset("Close", TrackerConfig.close());
+            } else if (checkedId == R.id.btnPresetWide) {
+                host.setSelectedPreset("Wide", TrackerConfig.wide());
+            } else {
+                host.setSelectedPreset("Normal", TrackerConfig.normal());
+            }
+        });
+
+        binding.switchLostAlarm.setChecked(host.isLostAlarmEnabled());
+        binding.switchFarAlert.setChecked(host.isFarAlertEnabled());
+        binding.switchLostAlarm.setOnCheckedChangeListener((b, checked) -> host.setLostAlarmEnabled(checked));
+        binding.switchFarAlert.setOnCheckedChangeListener((b, checked) -> host.setFarAlertEnabled(checked));
+
+        binding.btnTestAlarm.setOnClickListener(v -> host.triggerAlarmPreview());
+        binding.btnBatterySettings.setOnClickListener(
+                v -> startActivity(PermissionHelper.createBatteryOptimizationSettingsIntent()));
+        binding.btnAppSettings.setOnClickListener(
+                v -> startActivity(PermissionHelper.createAppSettingsIntent(requireContext())));
+        binding.btnRequestPermissions.setOnClickListener(v -> host.requestMissingPermissions());
+
+        binding.btnCsvToggle.setOnClickListener(v -> {
+            TetherService svc = host.getTetherService();
+            if (svc != null) {
+                svc.setCsvLoggingEnabled(!csvLogging);
+            }
+        });
+        binding.btnNoteOpen.setOnClickListener(v -> sendNote("Open ground"));
+        binding.btnNotePocket.setOnClickListener(v -> sendNote("In pocket"));
+        binding.btnNoteBag.setOnClickListener(v -> sendNote("In bag"));
+        binding.btnNoteCrowd.setOnClickListener(v -> sendNote("Crowded room"));
+
+        binding.btnRefreshDiag.setOnClickListener(v -> refreshDiagnostics());
+        refreshDiagnostics();
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        host.registerSnapshotObserver(this);
+        onSnapshotUpdated(host.getLatestSnapshot());
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        refreshDiagnostics();
+    }
+
+    @Override
+    public void onStop() {
+        host.unregisterSnapshotObserver(this);
+        super.onStop();
+    }
+
+    @Override
+    public void onDestroyView() {
+        binding = null;
+        super.onDestroyView();
+    }
+
+    @Override
+    public void onSnapshotUpdated(@Nullable TetherService.ServiceSnapshot snapshot) {
+        if (binding == null) {
+            return;
+        }
+        boolean batteryOk = PermissionHelper.isIgnoringBatteryOptimizations(requireContext());
+        binding.textBatteryStatus.setText(
+                batteryOk ? R.string.battery_unrestricted : R.string.battery_optimized);
+
+        int refreshes = snapshot != null ? snapshot.scanRefreshCount : 0;
+        binding.textScanRefreshes.setText(getString(R.string.scan_refreshes_fmt, refreshes));
+
+        csvLogging = snapshot != null && snapshot.csvLogging;
+        binding.btnCsvToggle.setText(csvLogging ? R.string.btn_csv_stop : R.string.btn_csv_start);
+        if (csvLogging && snapshot != null) {
+            binding.textCsvStatus.setText(getString(
+                    R.string.csv_recording_fmt, snapshot.csvRowCount, snapshot.csvFilePath));
+        } else if (snapshot != null && snapshot.csvFilePath != null && !snapshot.csvFilePath.isEmpty()) {
+            binding.textCsvStatus.setText(getString(
+                    R.string.csv_saved_fmt, snapshot.csvRowCount, snapshot.csvFilePath));
+        } else {
+            binding.textCsvStatus.setText(R.string.csv_stopped);
+        }
+    }
+
+    private void sendNote(String note) {
+        TetherService svc = host.getTetherService();
+        if (svc != null && csvLogging) {
+            svc.addCsvNote(note);
+        }
+    }
+
+    private void applyPreset(String presetName) {
+        if ("Close".equals(presetName)) {
+            binding.togglePreset.check(R.id.btnPresetClose);
+        } else if ("Wide".equals(presetName)) {
+            binding.togglePreset.check(R.id.btnPresetWide);
+        } else {
+            binding.togglePreset.check(R.id.btnPresetNormal);
+        }
+    }
+
+    private void refreshDiagnostics() {
+        if (binding == null) {
+            return;
+        }
+        BleCapabilityChecker.CapabilityReport report = BleCapabilityChecker.check(requireContext());
+        int g = host.getCurrentGroupId();
+        int m = host.getCurrentSelfMemberId();
+        BlePacket sample = new BlePacket(PacketCodec.PROTOCOL_VERSION, g, m, BlePacket.FLAG_SOS, -59, 42);
+        byte[] encoded = PacketCodec.encode(sample);
+        boolean roundTrip = sample.equals(PacketCodec.decode(encoded));
+        boolean filterOk = PacketCodec.matchesFilter(
+                encoded,
+                PacketCodec.buildGroupFilterData(g),
+                PacketCodec.buildGroupFilterMask());
+
+        String text = report.toDiagnosticText()
+                + "\n\n" + PermissionHelper.buildDiagnosticText(requireContext())
+                + "\n\nPacket: " + PacketCodec.TOTAL_LEGACY_AD_BYTES + " / " + PacketCodec.LEGACY_AD_MAX_BYTES + " bytes"
+                + " · Round-trip: " + (roundTrip ? "PASS" : "FAIL")
+                + " · Filter: " + (filterOk ? "PASS" : "FAIL");
+        binding.textDiagnosticsBody.setText(text);
+    }
+}
