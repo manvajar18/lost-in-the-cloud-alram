@@ -135,7 +135,7 @@ public class LiveFragment extends Fragment implements TetherHost.SnapshotObserve
 
         if (snapshot == null || snapshot.state == TetherService.State.STOPPED) {
             selfSosActive = false;
-            binding.btnHoldSos.setText(R.string.btn_hold_sos);
+            updateSosButtonAppearance();
             binding.progressSosHold.setProgress(0);
             binding.textLiveStatusLine.setText(R.string.status_idle);
             binding.textCountNear.setText("0");
@@ -149,8 +149,7 @@ public class LiveFragment extends Fragment implements TetherHost.SnapshotObserve
         }
 
         selfSosActive = snapshot.sosBroadcasting;
-        binding.btnHoldSos.setText(
-                selfSosActive ? R.string.btn_cancel_sos : R.string.btn_hold_sos);
+        updateSosButtonAppearance();
 
         String code = PacketCodec.formatGroupCode(snapshot.groupId);
         binding.textLiveStatusLine.setText(getString(
@@ -234,10 +233,29 @@ public class LiveFragment extends Fragment implements TetherHost.SnapshotObserve
             if (svc == null) {
                 if (action == MotionEvent.ACTION_UP) {
                     v.performClick();
+                    if (!host.isSosSendEnabled()) {
+                        Toast.makeText(
+                                requireContext(),
+                                R.string.toast_sos_disabled,
+                                Toast.LENGTH_SHORT).show();
+                        host.navigateToTab(TetherHost.TAB_SETTINGS);
+                    } else {
+                        Toast.makeText(
+                                requireContext(),
+                                R.string.status_idle,
+                                Toast.LENGTH_SHORT).show();
+                    }
+                }
+                return true;
+            }
+            if (!host.isSosSendEnabled()) {
+                if (action == MotionEvent.ACTION_UP) {
+                    v.performClick();
                     Toast.makeText(
                             requireContext(),
-                            R.string.status_idle,
+                            R.string.toast_sos_disabled,
                             Toast.LENGTH_SHORT).show();
+                    host.navigateToTab(TetherHost.TAB_SETTINGS);
                 }
                 return true;
             }
@@ -250,6 +268,23 @@ public class LiveFragment extends Fragment implements TetherHost.SnapshotObserve
             }
             return false;
         });
+    }
+
+    private void updateSosButtonAppearance() {
+        if (binding == null) {
+            return;
+        }
+        boolean allowed = host.isSosSendEnabled();
+        if (selfSosActive) {
+            binding.btnHoldSos.setText(R.string.btn_cancel_sos);
+            binding.btnHoldSos.setAlpha(1f);
+        } else if (!allowed) {
+            binding.btnHoldSos.setText(R.string.btn_sos_locked);
+            binding.btnHoldSos.setAlpha(0.55f);
+        } else {
+            binding.btnHoldSos.setText(R.string.btn_hold_sos);
+            binding.btnHoldSos.setAlpha(1f);
+        }
     }
 
     private void startSosAnimator() {

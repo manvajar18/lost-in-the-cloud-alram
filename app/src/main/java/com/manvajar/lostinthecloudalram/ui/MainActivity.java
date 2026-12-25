@@ -68,6 +68,7 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
     private static final String KEY_PRESET = "selected_preset";
     private static final String KEY_LOST_ALARM = "lost_alarm_enabled";
     private static final String KEY_FAR_ALERT = "far_alert_enabled";
+    private static final String KEY_SOS_SEND_ENABLED = "sos_send_enabled";
     private static final String KEY_CONSENT_ACCEPTED = "dpdp_consent_accepted";
     private static final String KEY_CONSENT_VERSION = "dpdp_consent_version";
     private static final String KEY_CONSENT_TS = "dpdp_consent_timestamp_ms";
@@ -84,6 +85,7 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
     private String selectedPreset = "Normal";
     private boolean lostAlarmEnabled = true;
     private boolean farAlertEnabled = true;
+    private boolean sosSendEnabled = false;
     private int selectedFinderMemberId = -1;
     private int currentTab = TAB_LIVE;
 
@@ -125,6 +127,7 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
             tetherService.setTrackerConfig(presetFromName(selectedPreset));
             tetherService.setLostAlarmEnabled(lostAlarmEnabled);
             tetherService.setFarAlertEnabled(farAlertEnabled);
+            tetherService.setSosSendAllowed(sosSendEnabled);
             tetherService.setFinderModeEnabled(currentTab == TAB_FINDER);
             tetherService.setStatusListener(snapshot -> {
                 latestSnapshot = snapshot;
@@ -181,6 +184,7 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
         selectedPreset = prefs.getString(KEY_PRESET, "Normal");
         lostAlarmEnabled = prefs.getBoolean(KEY_LOST_ALARM, true);
         farAlertEnabled = prefs.getBoolean(KEY_FAR_ALERT, true);
+        sosSendEnabled = prefs.getBoolean(KEY_SOS_SEND_ENABLED, false);
         previewAlertManager = new AlertManager(this);
 
         binding.navLive.setOnClickListener(v -> navigateToTab(TAB_LIVE));
@@ -426,6 +430,20 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
     }
 
     @Override
+    public boolean isSosSendEnabled() {
+        return sosSendEnabled;
+    }
+
+    @Override
+    public void setSosSendEnabled(boolean enabled) {
+        this.sosSendEnabled = enabled;
+        prefs.edit().putBoolean(KEY_SOS_SEND_ENABLED, enabled).apply();
+        if (serviceBound && tetherService != null) {
+            tetherService.setSosSendAllowed(enabled);
+        }
+    }
+
+    @Override
     public void startTracking() {
         if (!hasAcceptedPrivacyConsent()) {
             openPrivacyNoticeDialog(true);
@@ -543,6 +561,7 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
                     selectedPreset = "Normal";
                     lostAlarmEnabled = true;
                     farAlertEnabled = true;
+                    sosSendEnabled = false;
                     selectedFinderMemberId = -1;
                     activeGroup = null;
                     groupRepository.eraseAllLocalData(() -> {

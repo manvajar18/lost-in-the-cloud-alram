@@ -233,6 +233,7 @@ public class TetherService extends Service {
     private boolean scanning;
     private boolean advertising;
     private boolean advertiseRequested;
+    private boolean sosSendAllowed;
     private boolean selfSosActive;
     private boolean finderModeDesired;
     private boolean finderLowLatencyActive;
@@ -520,7 +521,17 @@ public class TetherService extends Service {
         dispatchSnapshot();
     }
 
+    public void setSosSendAllowed(boolean allowed) {
+        this.sosSendAllowed = allowed;
+        if (!allowed && selfSosActive) {
+            setSelfSosActive(false);
+        }
+    }
+
     public void setSelfSosActive(boolean active) {
+        if (active && !sosSendAllowed) {
+            return;
+        }
         if (selfSosActive == active) {
             return;
         }

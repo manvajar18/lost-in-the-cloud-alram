@@ -8,6 +8,7 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 
 import com.manvajar.lostinthecloudalram.R;
@@ -28,6 +29,7 @@ public class SettingsFragment extends Fragment implements TetherHost.SnapshotObs
     private FragmentSettingsBinding binding;
     private TetherHost host;
     private boolean csvLogging;
+    private boolean suppressSosSwitchCallback;
 
     @Override
     public void onAttach(@NonNull Context context) {
@@ -65,8 +67,25 @@ public class SettingsFragment extends Fragment implements TetherHost.SnapshotObs
 
         binding.switchLostAlarm.setChecked(host.isLostAlarmEnabled());
         binding.switchFarAlert.setChecked(host.isFarAlertEnabled());
+        binding.switchSosSend.setChecked(host.isSosSendEnabled());
         binding.switchLostAlarm.setOnCheckedChangeListener((b, checked) -> host.setLostAlarmEnabled(checked));
         binding.switchFarAlert.setOnCheckedChangeListener((b, checked) -> host.setFarAlertEnabled(checked));
+        binding.switchSosSend.setOnCheckedChangeListener((b, checked) -> {
+            if (suppressSosSwitchCallback) {
+                return;
+            }
+            if (!checked) {
+                host.setSosSendEnabled(false);
+                return;
+            }
+            new AlertDialog.Builder(requireContext())
+                    .setTitle(R.string.sos_enable_dialog_title)
+                    .setMessage(R.string.sos_enable_dialog_body)
+                    .setPositiveButton(R.string.btn_turn_on_sos, (d, w) -> host.setSosSendEnabled(true))
+                    .setNegativeButton(android.R.string.cancel, (d, w) -> revertSosSwitchOff())
+                    .setOnCancelListener(d -> revertSosSwitchOff())
+                    .show();
+        });
 
         binding.btnTestAlarm.setOnClickListener(v -> host.triggerAlarmPreview());
         binding.btnBatterySettings.setOnClickListener(
@@ -152,6 +171,15 @@ public class SettingsFragment extends Fragment implements TetherHost.SnapshotObs
         } else {
             binding.textCsvStatus.setText(R.string.csv_stopped);
         }
+    }
+
+    private void revertSosSwitchOff() {
+        if (binding == null) {
+            return;
+        }
+        suppressSosSwitchCallback = true;
+        binding.switchSosSend.setChecked(false);
+        suppressSosSwitchCallback = false;
     }
 
     private void sendNote(String note) {

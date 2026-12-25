@@ -55,6 +55,10 @@ public interface TetherHost {
 
     void setFarAlertEnabled(boolean enabled);
 
+    boolean isSosSendEnabled();
+
+    void setSosSendEnabled(boolean enabled);
+
     void startTracking();
 
     void stopTracking();

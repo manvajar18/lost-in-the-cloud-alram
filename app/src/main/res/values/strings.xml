@@ -111,6 +111,13 @@
     <string name="section_alarms">Alerts and sound</string>
     <string name="switch_lost_alarm">Ring alarm when a member is Lost</string>
     <string name="switch_far_alert">Gentle buzz when a member moves Far</string>
+    <string name="switch_sos_send">Allow sending SOS from this phone</string>
+    <string name="sos_send_off_hint">Off by default so someone else carrying your phone cannot trigger SOS by mistake. Never auto-calls police or 112</string>
+    <string name="btn_sos_locked">SOS is off (enable in Settings)</string>
+    <string name="sos_enable_dialog_title">Allow sending SOS?</string>
+    <string name="sos_enable_dialog_body">Turning this on lets anyone holding this phone hold SOS for 2 seconds to alert nearby group phones.\n\nIt never auto-calls police or 112. Keep it off if a child or someone else may carry this phone unattended</string>
+    <string name="btn_turn_on_sos">Turn on SOS</string>
+    <string name="toast_sos_disabled">Enable Allow sending SOS in Settings first</string>
     <string name="btn_test_alarm">Test alarm (3s)</string>
     <string name="section_survival">Background survival</string>
     <string name="battery_unrestricted">Battery optimization: Unrestricted</string>
