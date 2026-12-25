@@ -1,7 +1,6 @@
 package com.manvajar.lostinthecloudalram.ui;
 
 import android.content.ComponentName;
-import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.SharedPreferences;
@@ -17,26 +16,30 @@ import androidx.core.content.ContextCompat;
 import com.manvajar.lostinthecloudalram.R;
 import com.manvajar.lostinthecloudalram.ble.BleCapabilityChecker;
 import com.manvajar.lostinthecloudalram.ble.BlePacket;
+import com.manvajar.lostinthecloudalram.ble.MemberStatus;
 import com.manvajar.lostinthecloudalram.ble.PacketCodec;
 import com.manvajar.lostinthecloudalram.ble.PermissionHelper;
-import com.manvajar.lostinthecloudalram.ble.RawSighting;
+import com.manvajar.lostinthecloudalram.ble.TrackerConfig;
 import com.manvajar.lostinthecloudalram.databinding.ActivityMainBinding;
 import com.manvajar.lostinthecloudalram.service.TetherService;
 
 import java.util.Locale;
 
 /**
- * Phase 1 diagnostic launcher controlling {@link TetherService} for two-phone filtered BLE
- * detection alongside the Phase 0 capability and permission checks.
+ * Phase 2 diagnostic launcher controlling {@link TetherService} with Kalman-smoothed RSSI,
+ * NEAR/FAR/LOST states, zone presets, and local CSV field-test logging.
  */
 public class MainActivity extends AppCompatActivity {
 
     private static final String PREFS_NAME = "phase1_debug_prefs";
     private static final String KEY_MEMBER_ID = "selected_member_id";
+    private static final String KEY_PRESET = "selected_preset";
 
     private ActivityMainBinding binding;
     private SharedPreferences prefs;
     private int selectedMemberId = 1;
+    private String selectedPreset = "Normal";
+    private boolean csvCurrentlyLogging;
 
     private TetherService tetherService;
     private boolean serviceBound;
@@ -52,6 +55,7 @@ public class MainActivity extends AppCompatActivity {
             TetherService.LocalBinder localBinder = (TetherService.LocalBinder) binder;
             tetherService = localBinder.getService();
             serviceBound = true;
+            tetherService.setTrackerConfig(presetFromName(selectedPreset));
             tetherService.setStatusListener(MainActivity.this::renderServiceSnapshot);
         }
 
@@ -74,11 +78,13 @@ public class MainActivity extends AppCompatActivity {
 
         prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         selectedMemberId = prefs.getInt(KEY_MEMBER_ID, 1);
+        selectedPreset = prefs.getString(KEY_PRESET, "Normal");
 
         binding.textGroupCode.setText(
                 "Test group: " + PacketCodec.formatGroupCode(TetherService.TEST_GROUP_ID)
                         + "  |  ScanFilter: 56-bit group match");
         applyMemberSelectionToToggle(selectedMemberId);
+        applyPresetSelectionToToggle(selectedPreset);
 
         binding.toggleMemberId.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
             if (!isChecked) {
@@ -88,8 +94,25 @@ public class MainActivity extends AppCompatActivity {
             prefs.edit().putInt(KEY_MEMBER_ID, selectedMemberId).apply();
         });
 
+        binding.togglePreset.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+            if (!isChecked) {
+                return;
+            }
+            selectedPreset = presetNameForButton(checkedId);
+            prefs.edit().putString(KEY_PRESET, selectedPreset).apply();
+            if (serviceBound && tetherService != null) {
+                tetherService.setTrackerConfig(presetFromName(selectedPreset));
+            }
+        });
+
         binding.btnStartTracking.setOnClickListener(v -> startTracking());
         binding.btnStopTracking.setOnClickListener(v -> stopTracking());
+        binding.btnCsvToggle.setOnClickListener(v -> toggleCsvLogging());
+        binding.btnNoteOpen.setOnClickListener(v -> sendCsvNote("Open ground"));
+        binding.btnNotePocket.setOnClickListener(v -> sendCsvNote("In pocket"));
+        binding.btnNoteBag.setOnClickListener(v -> sendCsvNote("In bag"));
+        binding.btnNoteCrowd.setOnClickListener(v -> sendCsvNote("Crowded room"));
+
         binding.btnRequestPermissions.setOnClickListener(v -> requestMissingPermissions());
         binding.btnRefresh.setOnClickListener(v -> refreshDiagnostics());
         binding.btnAppSettings.setOnClickListener(
@@ -148,6 +171,22 @@ public class MainActivity extends AppCompatActivity {
         renderStoppedState();
     }
 
+    private void toggleCsvLogging() {
+        if (!serviceBound || tetherService == null) {
+            binding.textCsvStatus.setText("Start tracking first to record a CSV session");
+            return;
+        }
+        tetherService.setCsvLoggingEnabled(!csvCurrentlyLogging);
+    }
+
+    private void sendCsvNote(String note) {
+        if (!serviceBound || tetherService == null || !csvCurrentlyLogging) {
+            binding.textCsvStatus.setText("Start CSV logging first to tag notes");
+            return;
+        }
+        tetherService.addCsvNote(note);
+    }
+
     private void requestMissingPermissions() {
         String[] missing = PermissionHelper.getMissingPermissions(this);
         if (missing.length > 0) {
@@ -165,7 +204,12 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void renderStoppedState() {
-        binding.textServiceStatus.setText("State: Stopped\nPick a unique member number on each phone and tap Start tracking");
+        csvCurrentlyLogging = false;
+        binding.btnCsvToggle.setText(R.string.btn_csv_start);
+        binding.textServiceStatus.setText(
+                "State: Stopped\nPick a unique member number on each phone and tap Start tracking");
+        binding.textLastTransition.setText("Last transition: None");
+        binding.textCsvStatus.setText("CSV: Stopped (saved in app-private filesDir/debug_logs)");
         binding.textDuplicateWarning.setVisibility(View.GONE);
         binding.textDetectedMembers.setText(R.string.empty_detected);
     }
@@ -178,35 +222,51 @@ public class MainActivity extends AppCompatActivity {
 
         String status = "State: " + snapshot.statusMessage + "\n"
                 + "Self: #" + snapshot.memberId
+                + "  |  Preset: " + snapshot.presetName
                 + "  |  Scan: " + (snapshot.scanning ? "ON" : "OFF")
                 + "  |  Adv: " + (snapshot.advertising ? "ON" : "OFF") + "\n"
                 + "Valid pkts: " + snapshot.totalValidPackets
                 + "  |  Rejected RSSI: " + snapshot.rejectedRssiPackets;
         binding.textServiceStatus.setText(status);
+        binding.textLastTransition.setText("Last transition: " + snapshot.lastTransitionSummary);
+
+        csvCurrentlyLogging = snapshot.csvLogging;
+        binding.btnCsvToggle.setText(csvCurrentlyLogging ? R.string.btn_csv_stop : R.string.btn_csv_start);
+        if (csvCurrentlyLogging) {
+            binding.textCsvStatus.setText(
+                    "CSV: Recording · rows " + snapshot.csvRowCount + "\n" + snapshot.csvFilePath);
+        } else if (snapshot.csvFilePath != null && !snapshot.csvFilePath.isEmpty()) {
+            binding.textCsvStatus.setText(
+                    "CSV: Saved · rows " + snapshot.csvRowCount + "\n" + snapshot.csvFilePath);
+        } else {
+            binding.textCsvStatus.setText("CSV: Stopped (saved in app-private filesDir/debug_logs)");
+        }
 
         binding.textDuplicateWarning.setVisibility(
                 snapshot.duplicateSelfIdDetected ? View.VISIBLE : View.GONE);
 
-        if (snapshot.sightings.isEmpty()) {
+        if (snapshot.memberStatuses.isEmpty()) {
             binding.textDetectedMembers.setText(R.string.empty_detected);
             return;
         }
 
         StringBuilder sb = new StringBuilder();
-        for (RawSighting s : snapshot.sightings) {
+        for (MemberStatus s : snapshot.memberStatuses) {
             if (sb.length() > 0) {
                 sb.append('\n');
             }
             double ageSec = s.getAgeSeconds(snapshot.nowElapsedMs);
             sb.append(String.format(
                     Locale.US,
-                    "#%d  |  %d dBm  |  pkts %d  |  seq %d  |  %.1fs ago%s",
+                    "#%d  %-4s | raw %d | smooth %.1f | trend %+.1f | %.1fs ago | pkts %d%s",
                     s.getMemberId(),
-                    s.getLastRssiDbm(),
-                    s.getPacketCount(),
-                    s.getLastSequence(),
+                    s.getState().name(),
+                    s.getRawRssiDbm(),
+                    s.getFilteredRssiDbm(),
+                    s.getTrendDbm(),
                     ageSec,
-                    s.isSos() ? "  [SOS]" : ""));
+                    s.getPacketCount(),
+                    s.isSos() ? " [SOS]" : ""));
         }
         binding.textDetectedMembers.setText(sb.toString());
     }
@@ -230,6 +290,16 @@ public class MainActivity extends AppCompatActivity {
         binding.toggleMemberId.check(buttonId);
     }
 
+    private void applyPresetSelectionToToggle(String presetName) {
+        if ("Close".equals(presetName)) {
+            binding.togglePreset.check(R.id.btnPresetClose);
+        } else if ("Wide".equals(presetName)) {
+            binding.togglePreset.check(R.id.btnPresetWide);
+        } else {
+            binding.togglePreset.check(R.id.btnPresetNormal);
+        }
+    }
+
     private int memberIdForButton(int buttonId) {
         if (buttonId == R.id.btnMember2) {
             return 2;
@@ -241,6 +311,26 @@ public class MainActivity extends AppCompatActivity {
             return 4;
         }
         return 1;
+    }
+
+    private String presetNameForButton(int buttonId) {
+        if (buttonId == R.id.btnPresetClose) {
+            return "Close";
+        }
+        if (buttonId == R.id.btnPresetWide) {
+            return "Wide";
+        }
+        return "Normal";
+    }
+
+    private TrackerConfig presetFromName(String presetName) {
+        if ("Close".equals(presetName)) {
+            return TrackerConfig.close();
+        }
+        if ("Wide".equals(presetName)) {
+            return TrackerConfig.wide();
+        }
+        return TrackerConfig.normal();
     }
 
     private String runPacketSelfTest() {

@@ -36,22 +36,29 @@ import androidx.core.app.ServiceCompat;
 import com.manvajar.lostinthecloudalram.R;
 import com.manvajar.lostinthecloudalram.ble.BlePacket;
 import com.manvajar.lostinthecloudalram.ble.BleScanFilterFactory;
+import com.manvajar.lostinthecloudalram.ble.MemberState;
+import com.manvajar.lostinthecloudalram.ble.MemberStatus;
+import com.manvajar.lostinthecloudalram.ble.MemberTracker;
+import com.manvajar.lostinthecloudalram.ble.MemberTransition;
 import com.manvajar.lostinthecloudalram.ble.PacketCodec;
 import com.manvajar.lostinthecloudalram.ble.PermissionHelper;
 import com.manvajar.lostinthecloudalram.ble.RawSighting;
 import com.manvajar.lostinthecloudalram.ble.RawSightingStore;
 import com.manvajar.lostinthecloudalram.ble.ScanStartGuard;
+import com.manvajar.lostinthecloudalram.ble.TrackerConfig;
 import com.manvajar.lostinthecloudalram.ui.MainActivity;
+import com.manvajar.lostinthecloudalram.util.DebugLogExporter;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Foreground service that broadcasts this phone's BLE group packet and scans for the same group
  * using a hardware {@link ScanFilter} so results keep arriving with the screen off.
  *
- * <p>Phase 1 scope: filtered detection, Bluetooth OFF/ON recovery, restart throttling guard,
- * and live raw RSSI snapshots. Smoothing, states, and alarms arrive in Phases 2 and 3.
+ * <p>Phase 2 adds Kalman RSSI smoothing, NEAR/FAR/LOST state tracking with hysteresis and an
+ * independent dead-man timeout tick (even with UI detached), and local CSV session logging.
  */
 public class TetherService extends Service {
 
@@ -89,7 +96,13 @@ public class TetherService extends Service {
         public final long totalValidPackets;
         public final long rejectedRssiPackets;
         public final long nowElapsedMs;
+        public final String presetName;
+        public final boolean csvLogging;
+        public final String csvFilePath;
+        public final long csvRowCount;
+        public final String lastTransitionSummary;
         public final List<RawSighting> sightings;
+        public final List<MemberStatus> memberStatuses;
 
         public ServiceSnapshot(
                 State state,
@@ -102,7 +115,13 @@ public class TetherService extends Service {
                 long totalValidPackets,
                 long rejectedRssiPackets,
                 long nowElapsedMs,
-                List<RawSighting> sightings) {
+                String presetName,
+                boolean csvLogging,
+                String csvFilePath,
+                long csvRowCount,
+                String lastTransitionSummary,
+                List<RawSighting> sightings,
+                List<MemberStatus> memberStatuses) {
             this.state = state;
             this.statusMessage = statusMessage;
             this.groupId = groupId;
@@ -113,7 +132,13 @@ public class TetherService extends Service {
             this.totalValidPackets = totalValidPackets;
             this.rejectedRssiPackets = rejectedRssiPackets;
             this.nowElapsedMs = nowElapsedMs;
+            this.presetName = presetName;
+            this.csvLogging = csvLogging;
+            this.csvFilePath = csvFilePath;
+            this.csvRowCount = csvRowCount;
+            this.lastTransitionSummary = lastTransitionSummary;
             this.sightings = sightings;
+            this.memberStatuses = memberStatuses;
         }
     }
 
@@ -130,7 +155,9 @@ public class TetherService extends Service {
     private final IBinder binder = new LocalBinder();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final RawSightingStore sightingStore = new RawSightingStore();
+    private final MemberTracker memberTracker = new MemberTracker(TrackerConfig.normal());
     private final ScanStartGuard scanStartGuard = new ScanStartGuard();
+    private DebugLogExporter debugLogExporter;
 
     private BluetoothAdapter bluetoothAdapter;
     private BluetoothLeScanner scanner;
@@ -146,18 +173,29 @@ public class TetherService extends Service {
     private int sequence;
     private State state = State.STOPPED;
     private String statusMessage = "Stopped";
+    private String lastTransitionSummary = "None yet";
     private long lastNotificationUpdateMs;
 
     @Nullable
     private StatusListener listener;
 
-    private final Runnable uiTickRunnable = new Runnable() {
+    private final Runnable trackerTickRunnable = new Runnable() {
         @Override
         public void run() {
-            if (!trackingRequested || listener == null) {
+            if (!trackingRequested) {
                 return;
             }
-            dispatchSnapshot();
+            long now = SystemClock.elapsedRealtime();
+            List<MemberTransition> transitions = memberTracker.tick(now);
+            if (!transitions.isEmpty()) {
+                for (MemberTransition transition : transitions) {
+                    onMemberTransition(transition);
+                }
+                updateNotificationNow();
+            }
+            if (listener != null) {
+                dispatchSnapshot();
+            }
             mainHandler.postDelayed(this, UI_TICK_INTERVAL_MS);
         }
     };
@@ -236,6 +274,7 @@ public class TetherService extends Service {
     public void onCreate() {
         super.onCreate();
         createStatusChannel();
+        debugLogExporter = new DebugLogExporter(this);
         BluetoothManager manager = (BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE);
         bluetoothAdapter = manager != null ? manager.getAdapter() : null;
         registerReceiver(
@@ -282,8 +321,10 @@ public class TetherService extends Service {
         if (sessionChanged) {
             stopBleOperationsOnly();
             sightingStore.reset(activeGroupId, activeMemberId);
+            memberTracker.reset();
+            lastTransitionSummary = "None yet";
             startBleSession();
-            startUiTickIfNeeded();
+            startTrackerTick();
         } else if (!scanning && isBluetoothOn()) {
             startBleSession();
         } else {
@@ -301,9 +342,12 @@ public class TetherService extends Service {
 
     @Override
     public void onDestroy() {
-        mainHandler.removeCallbacks(uiTickRunnable);
+        mainHandler.removeCallbacks(trackerTickRunnable);
         stopBleOperationsOnly();
         trackingRequested = false;
+        if (debugLogExporter != null) {
+            debugLogExporter.shutdown();
+        }
         if (receiverRegistered) {
             try {
                 unregisterReceiver(bluetoothStateReceiver);
@@ -316,14 +360,48 @@ public class TetherService extends Service {
 
     public void setStatusListener(@Nullable StatusListener listener) {
         this.listener = listener;
-        mainHandler.removeCallbacks(uiTickRunnable);
         if (listener != null) {
             dispatchSnapshot();
-            startUiTickIfNeeded();
+        }
+    }
+
+    public void setTrackerConfig(TrackerConfig config) {
+        memberTracker.updateConfig(config);
+        if (debugLogExporter != null && debugLogExporter.isLogging()) {
+            debugLogExporter.logNote(
+                    "Preset changed to " + config.presetName,
+                    SystemClock.elapsedRealtime());
+        }
+        dispatchSnapshot();
+    }
+
+    public void setCsvLoggingEnabled(boolean enabled) {
+        if (debugLogExporter == null) {
+            return;
+        }
+        if (enabled) {
+            debugLogExporter.startSession(activeGroupId, activeMemberId);
+            debugLogExporter.logNote(
+                    "Session started (" + memberTracker.getConfig().presetName + ")",
+                    SystemClock.elapsedRealtime());
+        } else {
+            debugLogExporter.stopSession();
+        }
+        dispatchSnapshot();
+    }
+
+    public void addCsvNote(String note) {
+        if (debugLogExporter != null && debugLogExporter.isLogging()) {
+            debugLogExporter.logNote(note, SystemClock.elapsedRealtime());
+            dispatchSnapshot();
         }
     }
 
     public ServiceSnapshot getCurrentSnapshot() {
+        long now = SystemClock.elapsedRealtime();
+        boolean csvLogging = debugLogExporter != null && debugLogExporter.isLogging();
+        String csvPath = debugLogExporter != null ? debugLogExporter.getActiveFilePath() : "";
+        long csvRows = debugLogExporter != null ? debugLogExporter.getLoggedRowCount() : 0L;
         return new ServiceSnapshot(
                 state,
                 statusMessage,
@@ -334,8 +412,14 @@ public class TetherService extends Service {
                 sightingStore.isDuplicateSelfIdDetected(),
                 sightingStore.getTotalValidPackets(),
                 sightingStore.getRejectedRssiPackets(),
-                SystemClock.elapsedRealtime(),
-                sightingStore.getSnapshotSorted());
+                now,
+                memberTracker.getConfig().presetName,
+                csvLogging,
+                csvPath,
+                csvRows,
+                lastTransitionSummary,
+                sightingStore.getSnapshotSorted(),
+                memberTracker.getSnapshotsSorted(now));
     }
 
     private boolean enterForegroundSafely() {
@@ -493,8 +577,11 @@ public class TetherService extends Service {
 
     private void stopTrackingAndSelf() {
         trackingRequested = false;
-        mainHandler.removeCallbacks(uiTickRunnable);
+        mainHandler.removeCallbacks(trackerTickRunnable);
         stopBleOperationsOnly();
+        if (debugLogExporter != null && debugLogExporter.isLogging()) {
+            debugLogExporter.stopSession();
+        }
         setState(State.STOPPED, "Stopped");
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
         stopSelf();
@@ -514,12 +601,34 @@ public class TetherService extends Service {
             return;
         }
         long now = SystemClock.elapsedRealtime();
-        boolean updated = sightingStore.recordPacket(packet, result.getRssi(), now);
+        int rawRssi = result.getRssi();
+        boolean updated = sightingStore.recordPacket(packet, rawRssi, now);
         if (updated) {
+            MemberTransition transition = memberTracker.recordPacket(packet, rawRssi, now);
+            if (transition != null) {
+                onMemberTransition(transition);
+            }
+            if (debugLogExporter != null && debugLogExporter.isLogging()) {
+                MemberStatus status = memberTracker.getMemberStatus(packet.getMemberId(), now);
+                debugLogExporter.logPacket(status, now);
+            }
             maybeRefreshNotification(now);
             dispatchSnapshot();
         } else if (sightingStore.isDuplicateSelfIdDetected()) {
             dispatchSnapshot();
+        }
+    }
+
+    private void onMemberTransition(MemberTransition transition) {
+        lastTransitionSummary = String.format(
+                Locale.US,
+                "#%d %s -> %s (%.1f dBm)",
+                transition.getMemberId(),
+                transition.getPreviousState().name(),
+                transition.getNewState().name(),
+                transition.getFilteredRssiDbm());
+        if (debugLogExporter != null && debugLogExporter.isLogging()) {
+            debugLogExporter.logTransition(transition);
         }
     }
 
@@ -554,10 +663,10 @@ public class TetherService extends Service {
         });
     }
 
-    private void startUiTickIfNeeded() {
-        mainHandler.removeCallbacks(uiTickRunnable);
-        if (trackingRequested && listener != null) {
-            mainHandler.postDelayed(uiTickRunnable, UI_TICK_INTERVAL_MS);
+    private void startTrackerTick() {
+        mainHandler.removeCallbacks(trackerTickRunnable);
+        if (trackingRequested) {
+            mainHandler.postDelayed(trackerTickRunnable, UI_TICK_INTERVAL_MS);
         }
     }
 
@@ -571,12 +680,25 @@ public class TetherService extends Service {
         if (!trackingRequested) {
             return;
         }
-        lastNotificationUpdateMs = SystemClock.elapsedRealtime();
-        int count = sightingStore.getMemberCount();
+        long now = SystemClock.elapsedRealtime();
+        lastNotificationUpdateMs = now;
+        List<MemberStatus> statuses = memberTracker.getSnapshotsSorted(now);
+        int near = 0;
+        int far = 0;
+        int lost = 0;
+        for (MemberStatus s : statuses) {
+            if (s.getState() == MemberState.NEAR) {
+                near++;
+            } else if (s.getState() == MemberState.FAR) {
+                far++;
+            } else {
+                lost++;
+            }
+        }
         String text = statusMessage
                 + " · " + PacketCodec.formatGroupCode(activeGroupId)
                 + " · #" + activeMemberId
-                + " · " + count + " detected";
+                + " · " + near + " near / " + far + " far / " + lost + " lost";
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null) {
             nm.notify(NOTIFICATION_ID, buildNotification(text));
