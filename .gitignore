@@ -29,6 +29,10 @@ debug_logs/
 test_logs/
 *.hprof
 
+# Local phase guide PDFs (never push to GitHub)
+docs/
+Phase_*_Guide.pdf
+
 # OS noise
 .DS_Store
 Thumbs.db
