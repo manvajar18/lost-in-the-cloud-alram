@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Single-alpha cutout silhouette so Material You themed icons stay crisp (no solid blob) -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.9"
+        android:scaleY="0.9"
+        android:translateX="-1.5"
+        android:translateY="1">
+
+        <!-- Cloud with anchor dot and drifting dot cut out via evenOdd fill -->
+        <path
+            android:fillColor="#000000"
+            android:fillType="evenOdd"
+            android:pathData="M33,67 H74 C82.5,67 88,61.5 88,54 C88,47.2 83,42 76.2,41.3 C74,32.5 66,26 56.5,26 C46.4,26 38,33.4 36.7,43.2 C29.5,44 24,49.6 24,56.2 C24,62.6 28,67 33,67 Z M44,49.3 A5.7,5.7 0 1,1 43.99,49.3 Z M65,49.1 A5.9,5.9 0 1,1 64.99,49.1 Z" />
+
+        <!-- Subtle signal arc below the cloud -->
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M47,76 Q54,81 61,76"
+            android:strokeColor="#000000"
+            android:strokeLineCap="round"
+            android:strokeWidth="3.2" />
+    </group>
+</vector>

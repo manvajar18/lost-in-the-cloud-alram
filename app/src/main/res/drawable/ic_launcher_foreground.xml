@@ -4,20 +4,44 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Concentric flat optical beacon rings (zero gradient/gloss slop) -->
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M54,28 A26,26 0 1,1 53.99,28"
-        android:strokeWidth="3"
-        android:strokeAlpha="0.35"
-        android:strokeColor="#FFFFFF" />
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M54,39 A15,15 0 1,1 53.99,39"
-        android:strokeWidth="3.5"
-        android:strokeAlpha="0.68"
-        android:strokeColor="#FFFFFF" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,48 A6,6 0 1,1 53.99,48" />
+    <!-- Scaled cleanly inside Android's 66dp circular adaptive-icon safe zone -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.9"
+        android:scaleY="0.9"
+        android:translateX="-1.5"
+        android:translateY="1">
+
+        <!-- Calm geometric cloud silhouette (warm parchment Sand) -->
+        <path
+            android:fillColor="#F6F1E9"
+            android:pathData="M33,67 H74 C82.5,67 88,61.5 88,54 C88,47.2 83,42 76.2,41.3 C74,32.5 66,26 56.5,26 C46.4,26 38,33.4 36.7,43.2 C29.5,44 24,49.6 24,56.2 C24,62.6 28,67 33,67 Z" />
+
+        <!-- Tether arc connecting anchor & drifting family beacon -->
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M44,55 Q54,44 65,55"
+            android:strokeColor="#1A1410"
+            android:strokeLineCap="round"
+            android:strokeWidth="3.4" />
+
+        <!-- Primary anchor dot -->
+        <path
+            android:fillColor="#1A1410"
+            android:pathData="M44,49.5 A5.5,5.5 0 1,1 43.99,49.5 Z" />
+
+        <!-- Drifting member beacon in Lantern Ember -->
+        <path
+            android:fillColor="#EA580C"
+            android:pathData="M65,49.1 A5.9,5.9 0 1,1 64.99,49.1 Z" />
+
+        <!-- Subtle warm signal arc below the cloud -->
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M47,76 Q54,81 61,76"
+            android:strokeColor="#FB923C"
+            android:strokeLineCap="round"
+            android:strokeWidth="3.2" />
+    </group>
 </vector>
