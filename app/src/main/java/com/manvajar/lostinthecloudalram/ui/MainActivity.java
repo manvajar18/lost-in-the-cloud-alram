@@ -24,6 +24,7 @@ import com.manvajar.lostinthecloudalram.ble.PacketCodec;
 import com.manvajar.lostinthecloudalram.ble.PermissionHelper;
 import com.manvajar.lostinthecloudalram.ble.TrackerConfig;
 import com.manvajar.lostinthecloudalram.databinding.ActivityMainBinding;
+import com.manvajar.lostinthecloudalram.service.AlertManager;
 import com.manvajar.lostinthecloudalram.service.TetherService;
 
 import java.util.Locale;
@@ -37,12 +38,17 @@ public class MainActivity extends AppCompatActivity {
     private static final String PREFS_NAME = "phase1_debug_prefs";
     private static final String KEY_MEMBER_ID = "selected_member_id";
     private static final String KEY_PRESET = "selected_preset";
+    private static final String KEY_LOST_ALARM = "lost_alarm_enabled";
+    private static final String KEY_FAR_ALERT = "far_alert_enabled";
 
     private ActivityMainBinding binding;
     private SharedPreferences prefs;
     private int selectedMemberId = 1;
     private String selectedPreset = "Normal";
+    private boolean lostAlarmEnabled = true;
+    private boolean farAlertEnabled = true;
     private boolean csvCurrentlyLogging;
+    private AlertManager previewAlertManager;
 
     private TetherService tetherService;
     private boolean serviceBound;
@@ -59,6 +65,8 @@ public class MainActivity extends AppCompatActivity {
             tetherService = localBinder.getService();
             serviceBound = true;
             tetherService.setTrackerConfig(presetFromName(selectedPreset));
+            tetherService.setLostAlarmEnabled(lostAlarmEnabled);
+            tetherService.setFarAlertEnabled(farAlertEnabled);
             tetherService.setStatusListener(MainActivity.this::renderServiceSnapshot);
         }
 
@@ -89,12 +97,46 @@ public class MainActivity extends AppCompatActivity {
         prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         selectedMemberId = prefs.getInt(KEY_MEMBER_ID, 1);
         selectedPreset = prefs.getString(KEY_PRESET, "Normal");
+        lostAlarmEnabled = prefs.getBoolean(KEY_LOST_ALARM, true);
+        farAlertEnabled = prefs.getBoolean(KEY_FAR_ALERT, true);
+        previewAlertManager = new AlertManager(this);
 
         binding.textGroupCode.setText(
                 "Test group: " + PacketCodec.formatGroupCode(TetherService.TEST_GROUP_ID)
                         + "  |  ScanFilter: 56-bit group match");
         applyMemberSelectionToToggle(selectedMemberId);
         applyPresetSelectionToToggle(selectedPreset);
+        binding.switchLostAlarm.setChecked(lostAlarmEnabled);
+        binding.switchFarAlert.setChecked(farAlertEnabled);
+
+        binding.switchLostAlarm.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            lostAlarmEnabled = isChecked;
+            prefs.edit().putBoolean(KEY_LOST_ALARM, isChecked).apply();
+            if (serviceBound && tetherService != null) {
+                tetherService.setLostAlarmEnabled(isChecked);
+            }
+        });
+        binding.switchFarAlert.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            farAlertEnabled = isChecked;
+            prefs.edit().putBoolean(KEY_FAR_ALERT, isChecked).apply();
+            if (serviceBound && tetherService != null) {
+                tetherService.setFarAlertEnabled(isChecked);
+            }
+        });
+
+        binding.btnTestAlarm.setOnClickListener(v -> triggerAlarmPreview());
+        binding.btnSnoozeAlarm.setOnClickListener(v -> {
+            if (serviceBound && tetherService != null) {
+                tetherService.snoozeAlarm();
+            }
+        });
+        binding.btnAckAlarm.setOnClickListener(v -> {
+            if (serviceBound && tetherService != null) {
+                tetherService.acknowledgeAllAlarms();
+            }
+        });
+        binding.btnBatterySettings.setOnClickListener(
+                v -> startActivity(PermissionHelper.createBatteryOptimizationSettingsIntent()));
 
         binding.toggleMemberId.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
             if (!isChecked) {
@@ -155,13 +197,27 @@ public class MainActivity extends AppCompatActivity {
             serviceBound = false;
             tetherService = null;
         }
+        if (previewAlertManager != null) {
+            previewAlertManager.stopTestAlarm();
+        }
         super.onStop();
+    }
+
+    private void triggerAlarmPreview() {
+        if (serviceBound && tetherService != null) {
+            tetherService.triggerTestAlarm();
+        } else if (previewAlertManager != null) {
+            previewAlertManager.startTestAlarm();
+        }
     }
 
     private void startTracking() {
         if (!PermissionHelper.hasBlePermissions(this)) {
             requestMissingPermissions();
             return;
+        }
+        if (previewAlertManager != null) {
+            previewAlertManager.stopTestAlarm();
         }
         Intent startIntent = new Intent(this, TetherService.class);
         startIntent.setAction(TetherService.ACTION_START);
@@ -220,6 +276,12 @@ public class MainActivity extends AppCompatActivity {
                 "State: Stopped\nPick a unique member number on each phone and tap Start tracking");
         binding.textLastTransition.setText("Last transition: None");
         binding.textCsvStatus.setText("CSV: Stopped (saved in app-private filesDir/debug_logs)");
+        boolean batteryOk = PermissionHelper.isIgnoringBatteryOptimizations(this);
+        binding.textAlarmStatus.setText(
+                "Alarm: Quiet\nBattery optimization: "
+                        + (batteryOk ? "Unrestricted" : "Optimized (allow unrestricted for screen-off)")
+                        + "\nScan refreshes: 0 (auto every 22m)");
+        binding.layoutActiveAlarmActions.setVisibility(View.GONE);
         binding.textDuplicateWarning.setVisibility(View.GONE);
         binding.textDetectedMembers.setText(R.string.empty_detected);
     }
@@ -229,6 +291,24 @@ public class MainActivity extends AppCompatActivity {
             renderStoppedState();
             return;
         }
+
+        String alarmLine;
+        if (snapshot.alarmRinging) {
+            alarmLine = "RINGING for " + snapshot.unacknowledgedLostIds;
+        } else if (snapshot.alarmSnoozed) {
+            alarmLine = "Snoozed (re-arms in 60s if still Lost)";
+        } else {
+            alarmLine = "Quiet";
+        }
+        binding.textAlarmStatus.setText(
+                "Alarm: " + alarmLine
+                        + "\nBattery optimization: "
+                        + (snapshot.ignoringBatteryOptimizations
+                                ? "Unrestricted"
+                                : "Optimized (allow unrestricted for screen-off)")
+                        + "\nScan refreshes: " + snapshot.scanRefreshCount + " (auto every 22m)");
+        binding.layoutActiveAlarmActions.setVisibility(
+                snapshot.alarmRinging ? View.VISIBLE : View.GONE);
 
         String status = "State: " + snapshot.statusMessage + "\n"
                 + "Self: #" + snapshot.memberId

@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Lost in the Cloud Alram</string>
-    <string name="phase_badge">Phase 2 · Kalman smoothing, states &amp; CSV logger</string>
+    <string name="phase_badge">Phase 3 · Alarms &amp; screen-off survival</string>
     <string name="section_tether">Live proximity tracker (filtered ScanFilter)</string>
     <string name="label_member_id">This phone member number</string>
     <string name="member_1">#1</string>
@@ -23,6 +23,20 @@
     <string name="note_pocket">Pocket</string>
     <string name="note_bag">Bag</string>
     <string name="note_crowd">Crowd</string>
+    <string name="section_alarms">Alarm &amp; screen-off survival</string>
+    <string name="switch_lost_alarm">Ring alarm when a member is Lost</string>
+    <string name="switch_far_alert">Gentle buzz when a member moves Far</string>
+    <string name="btn_test_alarm">Test alarm (3s)</string>
+    <string name="btn_snooze_1m">Snooze 1m</string>
+    <string name="btn_ack_alarm">I see them</string>
+    <string name="btn_battery_settings">Battery settings</string>
+    <string name="channel_lost_name">Lost member alarm</string>
+    <string name="channel_lost_desc">Urgent sound and vibration when a tracked group member is Lost</string>
+    <string name="channel_far_name">Far &amp; Bluetooth warnings</string>
+    <string name="channel_far_desc">Gentle vibration alerts when a member drifts Far or Bluetooth turns off</string>
+    <string name="alert_lost_title">Lost in the Cloud Alram · Member Lost</string>
+    <string name="alert_bt_off_title">Bluetooth is OFF</string>
+    <string name="alert_bt_off_body">Group tracking is paused until Bluetooth is turned back on.</string>
     <string name="channel_status_name">Proximity tracking status</string>
     <string name="channel_status_desc">Persistent notification while scanning and broadcasting for your group</string>
     <string name="section_codec">Packet contract self-test</string>

@@ -28,6 +28,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
 
+    <!-- Phase 3: LOST/FAR vibration and short-lived partial wake lock only while alarming -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
     <!-- Declare BLE optional so install succeeds and the capability probe can explain status -->
     <uses-feature
         android:name="android.hardware.bluetooth_le"

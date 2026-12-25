@@ -57,8 +57,9 @@ import java.util.Locale;
  * Foreground service that broadcasts this phone's BLE group packet and scans for the same group
  * using a hardware {@link ScanFilter} so results keep arriving with the screen off.
  *
- * <p>Phase 2 adds Kalman RSSI smoothing, NEAR/FAR/LOST state tracking with hysteresis and an
- * independent dead-man timeout tick (even with UI detached), and local CSV session logging.
+ * <p>Phase 3 adds {@link AlarmPolicy} and {@link AlertManager} (USAGE_ALARM siren, vibration,
+ * Snooze/Acknowledge, short-lived WakeLock, BT-OFF warning) plus a safe 22-minute scan refresh to
+ * avoid Android's 30-minute opportunistic scan downgrade while the screen is off.
  */
 public class TetherService extends Service {
 
@@ -69,12 +70,18 @@ public class TetherService extends Service {
             "com.manvajar.lostinthecloudalram.action.START_TETHER";
     public static final String ACTION_STOP =
             "com.manvajar.lostinthecloudalram.action.STOP_TETHER";
+    public static final String ACTION_SNOOZE_ALARM =
+            "com.manvajar.lostinthecloudalram.action.SNOOZE_ALARM";
+    public static final String ACTION_ACK_ALARM =
+            "com.manvajar.lostinthecloudalram.action.ACK_ALARM";
     public static final String EXTRA_GROUP_ID = "extra_group_id";
     public static final String EXTRA_MEMBER_ID = "extra_member_id";
 
     private static final String CHANNEL_STATUS_ID = "tether_status";
     private static final int NOTIFICATION_ID = 1001;
     private static final long UI_TICK_INTERVAL_MS = 1_000L;
+    // Safely refreshes a continuous scan every 22 minutes (under Android's 30-min downgrade).
+    private static final long SCAN_REFRESH_INTERVAL_MS = 22L * 60L * 1000L;
 
     public enum State {
         STOPPED,
@@ -101,6 +108,13 @@ public class TetherService extends Service {
         public final String csvFilePath;
         public final long csvRowCount;
         public final String lastTransitionSummary;
+        public final boolean alarmRinging;
+        public final boolean alarmSnoozed;
+        public final boolean farAlertEnabled;
+        public final boolean lostAlarmEnabled;
+        public final int scanRefreshCount;
+        public final boolean ignoringBatteryOptimizations;
+        public final List<Integer> unacknowledgedLostIds;
         public final List<RawSighting> sightings;
         public final List<MemberStatus> memberStatuses;
 
@@ -120,6 +134,13 @@ public class TetherService extends Service {
                 String csvFilePath,
                 long csvRowCount,
                 String lastTransitionSummary,
+                boolean alarmRinging,
+                boolean alarmSnoozed,
+                boolean farAlertEnabled,
+                boolean lostAlarmEnabled,
+                int scanRefreshCount,
+                boolean ignoringBatteryOptimizations,
+                List<Integer> unacknowledgedLostIds,
                 List<RawSighting> sightings,
                 List<MemberStatus> memberStatuses) {
             this.state = state;
@@ -137,6 +158,13 @@ public class TetherService extends Service {
             this.csvFilePath = csvFilePath;
             this.csvRowCount = csvRowCount;
             this.lastTransitionSummary = lastTransitionSummary;
+            this.alarmRinging = alarmRinging;
+            this.alarmSnoozed = alarmSnoozed;
+            this.farAlertEnabled = farAlertEnabled;
+            this.lostAlarmEnabled = lostAlarmEnabled;
+            this.scanRefreshCount = scanRefreshCount;
+            this.ignoringBatteryOptimizations = ignoringBatteryOptimizations;
+            this.unacknowledgedLostIds = unacknowledgedLostIds;
             this.sightings = sightings;
             this.memberStatuses = memberStatuses;
         }
@@ -159,6 +187,8 @@ public class TetherService extends Service {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final RawSightingStore sightingStore = new RawSightingStore();
     private final MemberTracker memberTracker = new MemberTracker(TrackerConfig.normal());
+    private final AlarmPolicy alarmPolicy = new AlarmPolicy();
+    private AlertManager alertManager;
     private DebugLogExporter debugLogExporter;
 
     private BluetoothAdapter bluetoothAdapter;
@@ -177,6 +207,8 @@ public class TetherService extends Service {
     private String statusMessage = "Stopped";
     private String lastTransitionSummary = "None yet";
     private long lastNotificationUpdateMs;
+    private long lastScanRefreshElapsedMs;
+    private int scanRefreshCount;
 
     @Nullable
     private StatusListener listener;
@@ -188,11 +220,21 @@ public class TetherService extends Service {
                 return;
             }
             long now = SystemClock.elapsedRealtime();
+            boolean changed = false;
             List<MemberTransition> transitions = memberTracker.tick(now);
             if (!transitions.isEmpty()) {
                 for (MemberTransition transition : transitions) {
-                    onMemberTransition(transition);
+                    onMemberTransition(transition, now);
                 }
+                changed = true;
+            }
+            AlarmPolicy.Action snoozeAction = alarmPolicy.tick(now);
+            if (snoozeAction != AlarmPolicy.Action.NONE) {
+                applyAlarmAction(snoozeAction, null);
+                changed = true;
+            }
+            maybeRefreshScanFor30MinLimit(now);
+            if (changed) {
                 updateNotificationNow();
             }
             if (listener != null) {
@@ -276,6 +318,7 @@ public class TetherService extends Service {
     public void onCreate() {
         super.onCreate();
         createStatusChannel();
+        alertManager = new AlertManager(this);
         debugLogExporter = new DebugLogExporter(this);
         BluetoothManager manager = (BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE);
         bluetoothAdapter = manager != null ? manager.getAdapter() : null;
@@ -290,6 +333,14 @@ public class TetherService extends Service {
         String action = intent != null ? intent.getAction() : null;
         if (ACTION_STOP.equals(action)) {
             stopTrackingAndSelf();
+            return START_NOT_STICKY;
+        }
+        if (ACTION_SNOOZE_ALARM.equals(action)) {
+            snoozeAlarm();
+            return START_NOT_STICKY;
+        }
+        if (ACTION_ACK_ALARM.equals(action)) {
+            acknowledgeAllAlarms();
             return START_NOT_STICKY;
         }
 
@@ -324,7 +375,12 @@ public class TetherService extends Service {
             stopBleOperationsOnly();
             sightingStore.reset(activeGroupId, activeMemberId);
             memberTracker.reset();
+            alarmPolicy.reset();
+            if (alertManager != null) {
+                alertManager.clearAll();
+            }
             lastTransitionSummary = "None yet";
+            scanRefreshCount = 0;
             startBleSession();
             startTrackerTick();
         } else if (!scanning && isBluetoothOn()) {
@@ -347,6 +403,9 @@ public class TetherService extends Service {
         mainHandler.removeCallbacks(trackerTickRunnable);
         stopBleOperationsOnly();
         trackingRequested = false;
+        if (alertManager != null) {
+            alertManager.clearAll();
+        }
         if (debugLogExporter != null) {
             debugLogExporter.shutdown();
         }
@@ -377,6 +436,53 @@ public class TetherService extends Service {
         dispatchSnapshot();
     }
 
+    public void setFarAlertEnabled(boolean enabled) {
+        alarmPolicy.setFarAlertEnabled(enabled);
+        dispatchSnapshot();
+    }
+
+    public void setLostAlarmEnabled(boolean enabled) {
+        alarmPolicy.setLostAlarmEnabled(enabled);
+        if (!enabled && alertManager != null) {
+            alertManager.silenceLostAlarm();
+        }
+        dispatchSnapshot();
+    }
+
+    public void snoozeAlarm() {
+        alarmPolicy.snoozeAll(SystemClock.elapsedRealtime());
+        if (alertManager != null) {
+            alertManager.silenceLostAlarm();
+        }
+        if (debugLogExporter != null && debugLogExporter.isLogging()) {
+            debugLogExporter.logNote("Alarm snoozed 60s", SystemClock.elapsedRealtime());
+        }
+        dispatchSnapshot();
+    }
+
+    public void acknowledgeAllAlarms() {
+        alarmPolicy.acknowledgeAll();
+        if (alertManager != null) {
+            alertManager.silenceLostAlarm();
+        }
+        if (debugLogExporter != null && debugLogExporter.isLogging()) {
+            debugLogExporter.logNote("Alarm acknowledged", SystemClock.elapsedRealtime());
+        }
+        dispatchSnapshot();
+    }
+
+    public void triggerTestAlarm() {
+        if (alertManager != null) {
+            alertManager.startTestAlarm();
+        }
+    }
+
+    public void stopTestAlarm() {
+        if (alertManager != null) {
+            alertManager.stopTestAlarm();
+        }
+    }
+
     public void setCsvLoggingEnabled(boolean enabled) {
         if (debugLogExporter == null) {
             return;
@@ -404,6 +510,7 @@ public class TetherService extends Service {
         boolean csvLogging = debugLogExporter != null && debugLogExporter.isLogging();
         String csvPath = debugLogExporter != null ? debugLogExporter.getActiveFilePath() : "";
         long csvRows = debugLogExporter != null ? debugLogExporter.getLoggedRowCount() : 0L;
+        boolean ringing = alertManager != null && alertManager.isRinging();
         return new ServiceSnapshot(
                 state,
                 statusMessage,
@@ -420,6 +527,13 @@ public class TetherService extends Service {
                 csvPath,
                 csvRows,
                 lastTransitionSummary,
+                ringing,
+                alarmPolicy.hasActiveSnooze(),
+                alarmPolicy.isFarAlertEnabled(),
+                alarmPolicy.isLostAlarmEnabled(),
+                scanRefreshCount,
+                PermissionHelper.isIgnoringBatteryOptimizations(this),
+                alarmPolicy.getUnacknowledgedLostIdsSorted(),
                 sightingStore.getSnapshotSorted(),
                 memberTracker.getSnapshotsSorted(now));
     }
@@ -450,6 +564,9 @@ public class TetherService extends Service {
         if (!PermissionHelper.hasBlePermissions(this)) {
             setState(State.ERROR, "Missing Bluetooth permissions");
             return;
+        }
+        if (alertManager != null) {
+            alertManager.clearBluetoothOffWarning();
         }
 
         long now = SystemClock.elapsedRealtime();
@@ -485,6 +602,7 @@ public class TetherService extends Service {
             SCAN_START_GUARD.recordStart(nowElapsedMs);
             scanner.startScan(filters, settings, scanCallback);
             scanning = true;
+            lastScanRefreshElapsedMs = nowElapsedMs;
             setState(
                     advertising ? State.ACTIVE_FULL : State.ACTIVE_SCAN_ONLY,
                     advertising ? "Scanning and advertising" : "Scanning (starting broadcast)");
@@ -555,7 +673,34 @@ public class TetherService extends Service {
         advertiseRequested = false;
         scanner = null;
         advertiser = null;
+        if (trackingRequested && alertManager != null) {
+            alertManager.triggerBluetoothOffWarning();
+        }
         setState(State.BLUETOOTH_OFF, "Bluetooth is OFF — tracking paused");
+    }
+
+    private void maybeRefreshScanFor30MinLimit(long nowElapsedMs) {
+        if (!scanning || !isBluetoothOn()) {
+            return;
+        }
+        if (nowElapsedMs - lastScanRefreshElapsedMs < SCAN_REFRESH_INTERVAL_MS) {
+            return;
+        }
+        if (!SCAN_START_GUARD.canStart(nowElapsedMs)) {
+            return;
+        }
+        if (scanner != null) {
+            try {
+                scanner.stopScan(scanCallback);
+            } catch (SecurityException | IllegalStateException ignored) {
+            }
+        }
+        scanning = false;
+        scanRefreshCount++;
+        if (debugLogExporter != null && debugLogExporter.isLogging()) {
+            debugLogExporter.logNote("Safe 22-min scan refresh #" + scanRefreshCount, nowElapsedMs);
+        }
+        startScanning(nowElapsedMs);
     }
 
     private void stopBleOperationsOnly() {
@@ -581,6 +726,10 @@ public class TetherService extends Service {
         trackingRequested = false;
         mainHandler.removeCallbacks(trackerTickRunnable);
         stopBleOperationsOnly();
+        alarmPolicy.reset();
+        if (alertManager != null) {
+            alertManager.clearAll();
+        }
         if (debugLogExporter != null && debugLogExporter.isLogging()) {
             debugLogExporter.stopSession();
         }
@@ -608,7 +757,7 @@ public class TetherService extends Service {
         if (updated) {
             MemberTransition transition = memberTracker.recordPacket(packet, rawRssi, now);
             if (transition != null) {
-                onMemberTransition(transition);
+                onMemberTransition(transition, now);
             }
             if (debugLogExporter != null && debugLogExporter.isLogging()) {
                 MemberStatus status = memberTracker.getMemberStatus(packet.getMemberId(), now);
@@ -621,7 +770,7 @@ public class TetherService extends Service {
         }
     }
 
-    private void onMemberTransition(MemberTransition transition) {
+    private void onMemberTransition(MemberTransition transition, long nowElapsedMs) {
         lastTransitionSummary = String.format(
                 Locale.US,
                 "#%d %s -> %s (%.1f dBm)",
@@ -631,6 +780,21 @@ public class TetherService extends Service {
                 transition.getFilteredRssiDbm());
         if (debugLogExporter != null && debugLogExporter.isLogging()) {
             debugLogExporter.logTransition(transition);
+        }
+        AlarmPolicy.Action action = alarmPolicy.onTransition(transition, nowElapsedMs);
+        applyAlarmAction(action, transition.getMemberId());
+    }
+
+    private void applyAlarmAction(AlarmPolicy.Action action, @Nullable Integer memberId) {
+        if (alertManager == null) {
+            return;
+        }
+        if (action == AlarmPolicy.Action.LOST_START_OR_UPDATE) {
+            alertManager.startOrUpdateLostAlarm(alarmPolicy.getUnacknowledgedLostIdsSorted());
+        } else if (action == AlarmPolicy.Action.LOST_CLEAR) {
+            alertManager.silenceLostAlarm();
+        } else if (action == AlarmPolicy.Action.FAR_GENTLE && memberId != null) {
+            alertManager.triggerFarAlert(memberId);
         }
     }
 
