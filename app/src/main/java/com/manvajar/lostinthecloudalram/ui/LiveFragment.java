@@ -3,6 +3,7 @@ package com.manvajar.lostinthecloudalram.ui;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -15,6 +16,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
@@ -274,16 +276,29 @@ public class LiveFragment extends Fragment implements TetherHost.SnapshotObserve
         if (binding == null) {
             return;
         }
+        Context ctx = requireContext();
         boolean allowed = host.isSosSendEnabled();
         if (selfSosActive) {
             binding.btnHoldSos.setText(R.string.btn_cancel_sos);
-            binding.btnHoldSos.setAlpha(1f);
+            binding.btnHoldSos.setBackgroundTintList(
+                    ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.state_lost)));
+            binding.btnHoldSos.setTextColor(ContextCompat.getColor(ctx, R.color.state_lost_on));
+            binding.btnHoldSos.setStrokeWidth(0);
         } else if (!allowed) {
             binding.btnHoldSos.setText(R.string.btn_sos_locked);
-            binding.btnHoldSos.setAlpha(0.55f);
+            binding.btnHoldSos.setBackgroundTintList(
+                    ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.glass_fill_raised)));
+            binding.btnHoldSos.setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary));
+            binding.btnHoldSos.setStrokeColor(
+                    ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.glass_stroke)));
+            binding.btnHoldSos.setStrokeWidth(
+                    Math.round(getResources().getDisplayMetrics().density));
         } else {
             binding.btnHoldSos.setText(R.string.btn_hold_sos);
-            binding.btnHoldSos.setAlpha(1f);
+            binding.btnHoldSos.setBackgroundTintList(
+                    ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.state_lost)));
+            binding.btnHoldSos.setTextColor(ContextCompat.getColor(ctx, R.color.state_lost_on));
+            binding.btnHoldSos.setStrokeWidth(0);
         }
     }
 

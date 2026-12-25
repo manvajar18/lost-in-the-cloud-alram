@@ -16,8 +16,8 @@ Offline Android (Java) family proximity helper for fairs, festivals, and crowded
 - [x] **Phase 3** — Alarm system (`USAGE_ALARM`), snooze, and screen-off / soak survival
 - [x] **Phase 4** — Room database, QR group joining (ZXing), unique member IDs
 - [x] **Phase 5** — SOS broadcast bit and offline last-seen GPS (`LocationManager`)
-- [x] **Phase 6** — Full 5-screen UI + local `unslop` design pass (Liquid Glass + Ink)
-- [ ] **Phase 7** — Field testing (open ground, crowd, pockets/bags), threshold tuning, summary report
+- [x] **Phase 6** — Full 5-screen UI + local `unslop` design pass (Ember & Sand Liquid Glass, full rounded pill buttons, smooth motion, India DPDP EN/हिन्दी notice, `112`/`1098` manual dialer, security hardening, opt-in SOS guard)
+- [x] **Phase 7** — Field-test protocol, local CSV threshold-tuning analyzer (`tools/analyze_csv.py`), locked SOS visual polish, and honest readiness report (real 2–3 phone measurements marked `[PENDING]`)
 
 ## BLE Packet Layout (Phase 0 Contract)
 Legacy Manufacturer Specific Data (`0xFF`, Company ID `0xFFFF` for dev/testing; 18 / 31 bytes total AD size):
@@ -34,12 +34,16 @@ Legacy Manufacturer Specific Data (`0xFF`, Company ID `0xFFFF` for dev/testing; 
 
 `0xFFFF` is reserved by Bluetooth SIG for internal testing/development only. A shipping build should migrate to a custom 128-bit Service Data UUID or assigned Company ID.
 
-## Build & Test (Windows)
+## Build, Test & Field-Tuning Tools (Windows)
 Set `JAVA_HOME` to Android Studio's JBR if `java` is not on `PATH`:
 ```powershell
 $env:JAVA_HOME = "M:\android studio\jbr"
-.\gradlew.bat testDebugUnitTest assembleDebug
+.\gradlew.bat testDebugUnitTest assembleDebug lintDebug --no-daemon
+python tools\analyze_csv.py --self-test
 ```
+Current verified automated baseline: **52/52 unit tests**, **0 Lint errors**, **0 restricted permissions** (`INTERNET`, `CALL_PHONE`, `READ_CONTACTS`, `WRITE_EXTERNAL_STORAGE`, `ACCESS_BACKGROUND_LOCATION`).
+
+See [`FIELD_TEST_PROTOCOL.md`](FIELD_TEST_PROTOCOL.md) and [`FIELD_TEST_REPORT.md`](FIELD_TEST_REPORT.md) for the ₹0 2–3 phone testing guide and anonymized report template. Raw `.csv` logs and local `docs/` guides stay gitignored.
 
 ## Credits
 - UI polishing skill in `.agents/skills/unslop/` is **unslop** by Damir Sokolovsky (`@heydamir`), licensed under **CC BY 4.0**.
