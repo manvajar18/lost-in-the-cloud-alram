@@ -29,6 +29,8 @@ public final class GroupRepository {
         void onResult(T value);
     }
 
+    public static final long RETENTION_WINDOW_MS = 30L * 24L * 60L * 60L * 1000L;
+
     private static volatile GroupRepository instance;
 
     private final AppDatabase database;
@@ -142,7 +144,21 @@ public final class GroupRepository {
     }
 
     public void loadActiveGroup(Callback<GroupEntity> callback) {
-        dbExecutor.execute(() -> post(callback, database.groupDao().getActiveGroup()));
+        dbExecutor.execute(() -> {
+            // Auto-prune sightings older than 30 days (data minimization / DPDP Act §8(7)).
+            database.sightingDao().deleteOlderThan(System.currentTimeMillis() - RETENTION_WINDOW_MS);
+            post(callback, database.groupDao().getActiveGroup());
+        });
+    }
+
+    /** Erases all Room tables locally (DPDP Act §12 right to erasure). */
+    public void eraseAllLocalData(Runnable onDone) {
+        dbExecutor.execute(() -> {
+            database.clearAllTables();
+            if (onDone != null) {
+                mainHandler.post(onDone);
+            }
+        });
     }
 
     public void upsertRemoteMember(
@@ -281,14 +297,8 @@ public final class GroupRepository {
     }
 
     private static String cleanMemberLabel(String raw, int memberId) {
-        if (raw == null) {
-            return "Member #" + memberId;
-        }
-        String trimmed = raw.trim().replaceAll("\\s+", " ");
-        if (trimmed.isEmpty()) {
-            return "Member #" + memberId;
-        }
-        return trimmed.length() > 24 ? trimmed.substring(0, 24).trim() : trimmed;
+        String clean = QrPayloadCodec.sanitizeDisplayText(raw, 24);
+        return clean.isEmpty() ? "Member #" + memberId : clean;
     }
 
     private <T> void post(Callback<T> callback, T value) {

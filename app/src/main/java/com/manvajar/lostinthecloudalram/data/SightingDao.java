@@ -23,4 +23,7 @@ public interface SightingDao {
 
     @Query("DELETE FROM sightings WHERE groupId = :groupId")
     void deleteForGroup(int groupId);
+
+    @Query("DELETE FROM sightings WHERE timestampWallMs < :cutoffWallMs")
+    int deleteOlderThan(long cutoffWallMs);
 }

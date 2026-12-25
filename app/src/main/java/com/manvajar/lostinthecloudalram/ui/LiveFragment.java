@@ -4,10 +4,13 @@ import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.LinearInterpolator;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -40,7 +43,19 @@ public class LiveFragment extends Fragment implements TetherHost.SnapshotObserve
     private TetherHost host;
     private MemberListAdapter adapter;
     private boolean selfSosActive;
+    private boolean holdingToTriggerSos;
     private ValueAnimator sosAnimator;
+    private final Handler sosHandler = new Handler(Looper.getMainLooper());
+    private final Runnable triggerSosRunnable = () -> {
+        if (binding == null || selfSosActive) {
+            return;
+        }
+        cancelSosAnimator();
+        TetherService svc = host.getTetherService();
+        if (svc != null) {
+            svc.setSelfSosActive(true);
+        }
+    };
 
     @Override
     public void onAttach(@NonNull Context context) {
@@ -190,12 +205,29 @@ public class LiveFragment extends Fragment implements TetherHost.SnapshotObserve
         binding.btnHoldSos.setOnTouchListener((v, event) -> {
             int action = event.getActionMasked();
             TetherService svc = host.getTetherService();
+            if (holdingToTriggerSos) {
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    holdingToTriggerSos = false;
+                    v.getParent().requestDisallowInterceptTouchEvent(false);
+                    v.setPressed(false);
+                    cancelSosAnimator();
+                    if (action == MotionEvent.ACTION_UP) {
+                        v.performClick();
+                    }
+                }
+                return true;
+            }
             if (selfSosActive) {
-                if (action == MotionEvent.ACTION_UP) {
+                if (action == MotionEvent.ACTION_DOWN) {
+                    v.setPressed(true);
+                } else if (action == MotionEvent.ACTION_UP) {
+                    v.setPressed(false);
                     v.performClick();
                     if (svc != null) {
                         svc.setSelfSosActive(false);
                     }
+                } else if (action == MotionEvent.ACTION_CANCEL) {
+                    v.setPressed(false);
                 }
                 return true;
             }
@@ -210,12 +242,10 @@ public class LiveFragment extends Fragment implements TetherHost.SnapshotObserve
                 return true;
             }
             if (action == MotionEvent.ACTION_DOWN) {
+                holdingToTriggerSos = true;
+                v.getParent().requestDisallowInterceptTouchEvent(true);
+                v.setPressed(true);
                 startSosAnimator();
-                return true;
-            }
-            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                cancelSosAnimator();
-                v.performClick();
                 return true;
             }
             return false;
@@ -225,26 +255,22 @@ public class LiveFragment extends Fragment implements TetherHost.SnapshotObserve
     private void startSosAnimator() {
         cancelSosAnimator();
         binding.progressSosHold.setVisibility(View.VISIBLE);
+        binding.progressSosHold.setProgress(0);
         sosAnimator = ValueAnimator.ofInt(0, 100);
         sosAnimator.setDuration(SOS_HOLD_DURATION_MS);
+        sosAnimator.setInterpolator(new LinearInterpolator());
         sosAnimator.addUpdateListener(anim -> {
-            if (binding == null) {
-                return;
-            }
-            int progress = (int) anim.getAnimatedValue();
-            binding.progressSosHold.setProgress(progress);
-            if (progress >= 100 && !selfSosActive) {
-                cancelSosAnimator();
-                TetherService svc = host.getTetherService();
-                if (svc != null) {
-                    svc.setSelfSosActive(true);
-                }
+            if (binding != null) {
+                binding.progressSosHold.setProgress((int) anim.getAnimatedValue());
             }
         });
         sosAnimator.start();
+        // Deterministic timer ensures SOS triggers at 2.0s even on low-FPS budget phones.
+        sosHandler.postDelayed(triggerSosRunnable, SOS_HOLD_DURATION_MS);
     }
 
     private void cancelSosAnimator() {
+        sosHandler.removeCallbacks(triggerSosRunnable);
         if (sosAnimator != null) {
             sosAnimator.cancel();
             sosAnimator = null;
@@ -253,6 +279,12 @@ public class LiveFragment extends Fragment implements TetherHost.SnapshotObserve
             binding.progressSosHold.setProgress(0);
             binding.progressSosHold.setVisibility(View.GONE);
         }
+    }
+
+    @Override
+    public void onPause() {
+        holdingToTriggerSos = false;
+        super.onPause();
     }
 
     private String joinNames(List<Integer> ids, Map<Integer, String> labels) {

@@ -293,6 +293,7 @@
                 style="@style/Widget.App.Button.Danger"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
+                android:filterTouchesWhenObscured="true"
                 android:text="@string/btn_hold_sos" />
 
             <ProgressBar

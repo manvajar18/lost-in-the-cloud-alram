@@ -14,6 +14,7 @@ import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.PathInterpolator;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -49,6 +50,7 @@ import com.manvajar.lostinthecloudalram.group.QrPayloadCodec;
 import com.manvajar.lostinthecloudalram.location.LocationSnapshot;
 import com.manvajar.lostinthecloudalram.service.AlertManager;
 import com.manvajar.lostinthecloudalram.service.TetherService;
+import com.manvajar.lostinthecloudalram.util.DebugLogExporter;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -66,6 +68,11 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
     private static final String KEY_PRESET = "selected_preset";
     private static final String KEY_LOST_ALARM = "lost_alarm_enabled";
     private static final String KEY_FAR_ALERT = "far_alert_enabled";
+    private static final String KEY_CONSENT_ACCEPTED = "dpdp_consent_accepted";
+    private static final String KEY_CONSENT_VERSION = "dpdp_consent_version";
+    private static final String KEY_CONSENT_TS = "dpdp_consent_timestamp_ms";
+    private static final int CONSENT_VERSION = 1;
+    private static final PathInterpolator EASE_OUT = new PathInterpolator(0.22f, 1f, 0.36f, 1f);
 
     private ActivityMainBinding binding;
     private SharedPreferences prefs;
@@ -184,7 +191,10 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
 
         reloadActiveGroup();
         updateHeader(null);
-        navigateToTab(TAB_LIVE);
+        navigateToTab(TAB_LIVE, false);
+        if (!hasAcceptedPrivacyConsent()) {
+            openPrivacyNoticeDialog(true);
+        }
     }
 
     @Override
@@ -217,6 +227,14 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
 
     @Override
     public void navigateToTab(int tabIndex) {
+        if (tabIndex == currentTab
+                && getSupportFragmentManager().findFragmentByTag("tab_" + tabIndex) != null) {
+            return;
+        }
+        navigateToTab(tabIndex, true);
+    }
+
+    private void navigateToTab(int tabIndex, boolean animate) {
         currentTab = tabIndex;
         Fragment fragment;
         int titleRes;
@@ -242,16 +260,29 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
                 titleRes = R.string.live_title;
                 break;
         }
-        binding.textHeaderTitle.setText(titleRes);
-        styleBottomNav(tabIndex);
+        if (animate) {
+            binding.textHeaderTitle.animate().cancel();
+            binding.textHeaderTitle.setAlpha(0.35f);
+            binding.textHeaderTitle.setText(titleRes);
+            binding.textHeaderTitle.animate()
+                    .alpha(1f)
+                    .setDuration(180L)
+                    .setInterpolator(EASE_OUT)
+                    .start();
+        } else {
+            binding.textHeaderTitle.setText(titleRes);
+        }
+        styleBottomNav(tabIndex, animate);
 
         FragmentTransaction tx = getSupportFragmentManager().beginTransaction();
-        tx.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out);
+        if (animate) {
+            tx.setCustomAnimations(R.anim.fragment_enter, R.anim.fragment_exit);
+        }
         tx.replace(R.id.fragmentContainer, fragment, "tab_" + tabIndex);
         tx.commitAllowingStateLoss();
     }
 
-    private void styleBottomNav(int activeTab) {
+    private void styleBottomNav(int activeTab, boolean animate) {
         int activeColor = ContextCompat.getColor(this, R.color.accent);
         int mutedColor = ContextCompat.getColor(this, R.color.text_muted);
 
@@ -273,6 +304,17 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
             int color = selected ? activeColor : mutedColor;
             icons[i].setImageTintList(ColorStateList.valueOf(color));
             labels[i].setTextColor(color);
+            if (animate && selected) {
+                icons[i].animate().cancel();
+                icons[i].setScaleX(0.86f);
+                icons[i].setScaleY(0.86f);
+                icons[i].animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(200L)
+                        .setInterpolator(EASE_OUT)
+                        .start();
+            }
         }
     }
 
@@ -385,6 +427,10 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
 
     @Override
     public void startTracking() {
+        if (!hasAcceptedPrivacyConsent()) {
+            openPrivacyNoticeDialog(true);
+            return;
+        }
         if (!PermissionHelper.hasBlePermissions(this)) {
             requestMissingPermissions();
             return;
@@ -459,6 +505,72 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
     }
 
     @Override
+    public boolean hasAcceptedPrivacyConsent() {
+        return prefs.getBoolean(KEY_CONSENT_ACCEPTED, false)
+                && prefs.getInt(KEY_CONSENT_VERSION, 0) >= CONSENT_VERSION;
+    }
+
+    @Override
+    public void openPrivacyNoticeDialog(boolean requireAccept) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                .setTitle(R.string.privacy_consent_title)
+                .setMessage(R.string.privacy_consent_body)
+                .setCancelable(!requireAccept);
+        if (requireAccept) {
+            builder.setPositiveButton(R.string.btn_agree_continue, (d, w) ->
+                    prefs.edit()
+                            .putBoolean(KEY_CONSENT_ACCEPTED, true)
+                            .putInt(KEY_CONSENT_VERSION, CONSENT_VERSION)
+                            .putLong(KEY_CONSENT_TS, System.currentTimeMillis())
+                            .apply());
+            builder.setNegativeButton(R.string.btn_decline, null);
+        } else {
+            builder.setPositiveButton(android.R.string.ok, null);
+        }
+        builder.show();
+    }
+
+    @Override
+    public void openDeleteAllDataDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.delete_all_title)
+                .setMessage(R.string.delete_all_body)
+                .setPositiveButton(R.string.delete_all_confirm, (d, w) -> {
+                    stopTracking();
+                    DebugLogExporter.deleteAllLogs(this);
+                    prefs.edit().clear().apply();
+                    quickTestMemberId = 1;
+                    selectedPreset = "Normal";
+                    lostAlarmEnabled = true;
+                    farAlertEnabled = true;
+                    selectedFinderMemberId = -1;
+                    activeGroup = null;
+                    groupRepository.eraseAllLocalData(() -> {
+                        Toast.makeText(
+                                this,
+                                R.string.toast_all_data_deleted,
+                                Toast.LENGTH_SHORT).show();
+                        navigateToTab(TAB_LIVE, true);
+                    });
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    @Override
+    public void dialEmergencyNumber(String number) {
+        // Strict allowlist: only official India emergency helplines, never auto-calls.
+        if (!"112".equals(number) && !"1098".equals(number)) {
+            return;
+        }
+        try {
+            startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + number)));
+        } catch (Exception e) {
+            Toast.makeText(this, R.string.toast_no_dialer, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
     public void openCreateGroupDialog() {
         LinearLayout container = buildDialogContainer();
         EditText groupInput = makeInput("Group name (e.g., Family Trip)");
@@ -476,7 +588,10 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
                                 created -> {
                                     activeGroup = created;
                                     reloadActiveGroup();
-                                    if (serviceBound && tetherService != null) {
+                                    if (latestSnapshot != null
+                                            && latestSnapshot.state != TetherService.State.STOPPED) {
+                                        startTracking();
+                                    } else if (serviceBound && tetherService != null) {
                                         tetherService.refreshMemberLabels();
                                     }
                                     Toast.makeText(
@@ -581,6 +696,10 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
         groupRepository.joinGroup(groupId, groupName, selfLabel, joined -> {
             activeGroup = joined;
             reloadActiveGroup();
+            if (latestSnapshot != null
+                    && latestSnapshot.state != TetherService.State.STOPPED) {
+                startTracking();
+            }
             Toast.makeText(this, "Joined as #" + joined.selfMemberId, Toast.LENGTH_SHORT).show();
         });
     }

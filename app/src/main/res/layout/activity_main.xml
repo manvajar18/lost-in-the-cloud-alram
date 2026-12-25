@@ -82,7 +82,8 @@
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:stateListAnimator="@animator/btn_press_scale">
 
             <ImageView
                 android:id="@+id/iconNavLive"
@@ -110,7 +111,8 @@
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:stateListAnimator="@animator/btn_press_scale">
 
             <ImageView
                 android:id="@+id/iconNavFinder"
@@ -138,7 +140,8 @@
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:stateListAnimator="@animator/btn_press_scale">
 
             <ImageView
                 android:id="@+id/iconNavGroup"
@@ -166,7 +169,8 @@
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:stateListAnimator="@animator/btn_press_scale">
 
             <ImageView
                 android:id="@+id/iconNavHistory"
@@ -194,7 +198,8 @@
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:stateListAnimator="@animator/btn_press_scale">
 
             <ImageView
                 android:id="@+id/iconNavSettings"

@@ -33,6 +33,7 @@
         <item name="android:textColor">@color/accent_on</item>
         <item name="cornerRadius">@dimen/radius_control</item>
         <item name="elevation">0dp</item>
+        <item name="android:stateListAnimator">@animator/btn_press_scale</item>
     </style>
 
     <style name="Widget.App.Button.Secondary" parent="Widget.Material3.Button.OutlinedButton">
@@ -48,6 +49,7 @@
         <item name="strokeWidth">1dp</item>
         <item name="cornerRadius">@dimen/radius_control</item>
         <item name="rippleColor">@color/ripple_neutral</item>
+        <item name="android:stateListAnimator">@animator/btn_press_scale</item>
     </style>
 
     <style name="Widget.App.Button.Danger" parent="Widget.Material3.Button">
@@ -61,6 +63,7 @@
         <item name="android:textColor">@color/state_lost_on</item>
         <item name="cornerRadius">@dimen/radius_control</item>
         <item name="elevation">0dp</item>
+        <item name="android:stateListAnimator">@animator/btn_press_scale</item>
     </style>
 
     <style name="Widget.App.Button.Segment" parent="Widget.Material3.Button.OutlinedButton">
@@ -74,5 +77,6 @@
         <item name="strokeWidth">1dp</item>
         <item name="cornerRadius">@dimen/radius_control</item>
         <item name="rippleColor">@color/ripple_neutral</item>
+        <item name="android:stateListAnimator">@animator/btn_press_scale</item>
     </style>
 </resources>

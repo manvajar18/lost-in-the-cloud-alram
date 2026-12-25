@@ -21,6 +21,7 @@ import java.util.Set;
 public final class QrPayloadCodec {
 
     public static final String SCHEME_PREFIX = "lc1://";
+    public static final int MAX_RAW_PAYLOAD_CHARS = 256;
     public static final int MAX_GROUP_NAME_CHARS = 32;
     public static final String DEFAULT_GROUP_NAME = "Family Group";
 
@@ -50,11 +51,11 @@ public final class QrPayloadCodec {
     }
 
     public static GroupInvite decode(String rawPayload) {
-        if (rawPayload == null) {
+        if (rawPayload == null || rawPayload.length() > MAX_RAW_PAYLOAD_CHARS) {
             return null;
         }
         String trimmed = rawPayload.trim();
-        if (!trimmed.startsWith(SCHEME_PREFIX)) {
+        if (trimmed.isEmpty() || !trimmed.startsWith(SCHEME_PREFIX)) {
             return null;
         }
         String rest = trimmed.substring(SCHEME_PREFIX.length());
@@ -126,16 +127,31 @@ public final class QrPayloadCodec {
     }
 
     public static String sanitizeGroupName(String raw) {
-        if (raw == null) {
-            return DEFAULT_GROUP_NAME;
+        String clean = sanitizeDisplayText(raw, MAX_GROUP_NAME_CHARS);
+        return clean.isEmpty() ? DEFAULT_GROUP_NAME : clean;
+    }
+
+    /** Strips control characters and Unicode bidi-override spoofing characters. */
+    public static String sanitizeDisplayText(String raw, int maxChars) {
+        if (raw == null || maxChars <= 0) {
+            return "";
         }
-        String collapsed = raw.trim().replaceAll("\\s+", " ");
+        StringBuilder sb = new StringBuilder(Math.min(raw.length(), maxChars * 2));
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            if (c < 0x20 || c == 0x7F
+                    || (c >= '\u202A' && c <= '\u202E')
+                    || (c >= '\u2066' && c <= '\u2069')
+                    || c == '\u200E' || c == '\u200F') {
+                sb.append(' ');
+            } else {
+                sb.append(c);
+            }
+        }
+        String collapsed = sb.toString().trim().replaceAll("\\s+", " ");
         if (collapsed.isEmpty()) {
-            return DEFAULT_GROUP_NAME;
+            return "";
         }
-        if (collapsed.length() > MAX_GROUP_NAME_CHARS) {
-            return collapsed.substring(0, MAX_GROUP_NAME_CHARS).trim();
-        }
-        return collapsed;
+        return collapsed.length() > maxChars ? collapsed.substring(0, maxChars).trim() : collapsed;
     }
 }

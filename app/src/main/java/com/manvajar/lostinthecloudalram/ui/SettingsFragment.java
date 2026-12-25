@@ -87,6 +87,20 @@ public class SettingsFragment extends Fragment implements TetherHost.SnapshotObs
         binding.btnNoteCrowd.setOnClickListener(v -> sendNote("Crowded room"));
 
         binding.btnRefreshDiag.setOnClickListener(v -> refreshDiagnostics());
+        binding.btnDial112.setOnClickListener(v -> host.dialEmergencyNumber("112"));
+        binding.btnDial1098.setOnClickListener(v -> host.dialEmergencyNumber("1098"));
+        binding.btnPrivacyNotice.setOnClickListener(v -> host.openPrivacyNoticeDialog(false));
+        binding.btnDeleteAllData.setOnClickListener(v -> host.openDeleteAllDataDialog());
+        binding.headerDiagnostics.setOnClickListener(v -> {
+            int next = binding.textDiagnosticsBody.getVisibility() == View.VISIBLE
+                    ? View.GONE
+                    : View.VISIBLE;
+            binding.textDiagnosticsBody.setVisibility(next);
+            if (next == View.VISIBLE) {
+                binding.textDiagnosticsBody.setAlpha(0f);
+                binding.textDiagnosticsBody.animate().alpha(1f).setDuration(180L).start();
+            }
+        });
         refreshDiagnostics();
     }
 

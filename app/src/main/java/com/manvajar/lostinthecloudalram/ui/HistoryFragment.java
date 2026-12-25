@@ -84,8 +84,8 @@ public class HistoryFragment extends Fragment {
                     Map<Integer, String> safeLabels = labels != null ? labels : Collections.emptyMap();
                     List<SightingEntity> safeRows = rows != null ? rows : Collections.emptyList();
                     adapter.submitData(safeRows, safeLabels);
-                    binding.textHistoryCount.setText(
-                            getString(R.string.history_count_fmt, safeRows.size()));
+                    binding.textHistoryCount.setText(getResources().getQuantityString(
+                            R.plurals.history_count_plurals, safeRows.size(), safeRows.size()));
                     boolean isEmpty = safeRows.isEmpty();
                     binding.recyclerHistory.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
                     binding.emptyHistory.setVisibility(isEmpty ? View.VISIBLE : View.GONE);

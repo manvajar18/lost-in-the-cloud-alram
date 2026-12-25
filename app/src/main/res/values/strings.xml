@@ -87,6 +87,10 @@
 
     <!-- History screen -->
     <string name="history_title">Sighting history</string>
+    <plurals name="history_count_plurals">
+        <item quantity="one">%1$d event saved locally in Room</item>
+        <item quantity="other">%1$d events saved locally in Room</item>
+    </plurals>
     <string name="history_count_fmt">%1$d events saved locally in Room</string>
     <string name="history_empty_title">No events recorded yet</string>
     <string name="history_empty_body">State changes (Near, Far, Lost) and SOS alerts appear here with your phone GPS coordinates when available</string>
@@ -141,4 +145,23 @@
     <string name="alert_sos_title">Lost in the Cloud Alram · SOS</string>
     <string name="alert_bt_off_title">Bluetooth is OFF</string>
     <string name="alert_bt_off_body">Group tracking is paused until Bluetooth is turned back on</string>
+
+    <!-- India DPDP Act 2023 / Rules 2025, Privacy, Erasure & Emergency Helplines -->
+    <string name="section_emergency">Emergency helplines (India)</string>
+    <string name="emergency_hint">112 Emergency and 1098 Childline. Opens your phone dialer without auto-calling or internet. Helper only, not a replacement for emergency services</string>
+    <string name="btn_dial_112">Dial 112</string>
+    <string name="btn_dial_1098">Dial 1098</string>
+    <string name="section_privacy">Privacy and data rights (India DPDP)</string>
+    <string name="privacy_summary">100% offline. Zero servers, zero ads, zero third-party sharing. History auto-prunes after 30 days. Requires parent/guardian setup for children under 18</string>
+    <string name="btn_privacy_notice">Privacy notice (EN / हिन्दी)</string>
+    <string name="btn_delete_all_data">Delete all local data</string>
+    <string name="privacy_consent_title">Privacy &amp; Safety Notice (DPDP Act, 2023)</string>
+    <string name="privacy_consent_body" formatted="false">English:\n• Local data only: Bluetooth LE group code, member number, signal strength, local names you type, and your phone GPS coordinates when Far, Lost, or SOS occurs.\n• 100% offline: Zero internet permission, zero cloud servers, zero ads, zero third-party sharing.\n• Visible tracking: A persistent notification always stays visible while scanning or broadcasting. Never use covertly.\n• Children under 18 (DPDP §9): A parent or legal guardian must set up and supervise this app on the child device. No profiling or ads.\n• Retention &amp; erasure (DPDP §8/§12): Sightings auto-delete after 30 days. Withdraw consent or delete all data anytime in Settings.\n• Wireless &amp; helper limit: Uses standard Android 2.4 GHz Bluetooth LE (no custom RF boost). Helper only — dial 112 in emergencies.\n\nहिन्दी (सारांश):\n• यह ऐप 100% ऑफ़लाइन है। कोई इंटरनेट, सर्वर, विज्ञापन या थर्ड-पार्टी डेटा शेयरिंग नहीं है।\n• नाम, ग्रुप कोड और Far/Lost/SOS पर फ़ोन का GPS लोकेशन केवल इसी फ़ोन में सुरक्षित रहता है और 30 दिन बाद अपने-आप हट जाता है।\n• ट्रैकिंग के दौरान नोटिफ़िकेशन हमेशा दिखाई देगा। 18 वर्ष से कम उम्र के बच्चों के लिए इसे केवल माता-पिता/अभिभावक की देखरेख में उपयोग करें।\n• सेटिंग्स से कभी भी सारा लोकल डेटा तुरंत मिटा सकते हैं। आपातकाल में 112 या चाइल्डलाइन 1098 पर कॉल करें।\n\nCredits: ZXing (Apache-2.0), AndroidX Room (Apache-2.0), unslop UI guide (Damir Sokolovsky, CC BY 4.0). Not a formal legal certification.</string>
+    <string name="btn_agree_continue">I agree</string>
+    <string name="btn_decline">Not now</string>
+    <string name="delete_all_title">Delete all local data?</string>
+    <string name="delete_all_body">This stops tracking and permanently deletes your saved group, member names, sighting history, GPS pins, CSV logs, and consent preferences from this phone</string>
+    <string name="delete_all_confirm">Delete everything</string>
+    <string name="toast_all_data_deleted">All local data deleted</string>
+    <string name="toast_no_dialer">No phone dialer app available</string>
 </resources>

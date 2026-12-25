@@ -125,7 +125,7 @@ public final class DebugLogExporter {
         if (!logging || note == null) {
             return;
         }
-        String safe = note.replace(",", ";").replace("\n", " ").replace("\r", " ").trim();
+        String safe = sanitizeCsvField(note);
         String line = String.format(
                 Locale.US,
                 "%s,%d,NOTE,%s,%d,,,,,,,,%s",
@@ -135,6 +135,41 @@ public final class DebugLogExporter {
                 selfMemberId,
                 safe);
         enqueueLine(line, true);
+    }
+
+    /** Neutralizes delimiters, newlines, and spreadsheet formula injection (CWE-1236). */
+    public static String sanitizeCsvField(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        String safe = raw.replace(",", ";")
+                .replace("\n", " ")
+                .replace("\r", " ")
+                .replace("\t", " ")
+                .trim();
+        if (!safe.isEmpty()) {
+            char first = safe.charAt(0);
+            if (first == '=' || first == '+' || first == '-' || first == '@') {
+                safe = "'" + safe;
+            }
+        }
+        return safe;
+    }
+
+    /** Deletes all app-private CSV field-test logs (DPDP Act §12 right to erasure). */
+    public static int deleteAllLogs(Context context) {
+        File dir = new File(context.getApplicationContext().getFilesDir(), DIR_NAME);
+        File[] files = dir.listFiles();
+        if (files == null) {
+            return 0;
+        }
+        int deleted = 0;
+        for (File f : files) {
+            if (f.isFile() && f.delete()) {
+                deleted++;
+            }
+        }
+        return deleted;
     }
 
     public void stopSession() {

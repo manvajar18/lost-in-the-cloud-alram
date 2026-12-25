@@ -89,6 +89,14 @@ public interface TetherHost {
 
     void reloadActiveGroup();
 
+    boolean hasAcceptedPrivacyConsent();
+
+    void openPrivacyNoticeDialog(boolean requireAccept);
+
+    void openDeleteAllDataDialog();
+
+    void dialEmergencyNumber(String number);
+
     void registerSnapshotObserver(SnapshotObserver observer);
 
     void unregisterSnapshotObserver(SnapshotObserver observer);
