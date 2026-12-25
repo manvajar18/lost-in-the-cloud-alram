@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.LostInTheCloudAlram" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/accent</item>
+        <item name="colorOnPrimary">@color/accent_on</item>
+        <item name="android:colorBackground">@color/bg_surface</item>
+        <item name="android:statusBarColor">@color/bg_surface</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

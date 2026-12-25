@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Lost in the Cloud Alram</string>
+    <string name="phase_badge">Phase 0 diagnostic</string>
+    <string name="section_codec">Packet contract self-test</string>
+    <string name="section_ble">Bluetooth LE hardware check</string>
+    <string name="section_permissions">Runtime permissions</string>
+    <string name="btn_request_permissions">Request permissions</string>
+    <string name="btn_refresh">Refresh status</string>
+    <string name="btn_app_settings">App settings</string>
+    <string name="limit_notice">Helper only: BLE range is short and Bluetooth must stay on. No internet permission is requested.</string>
+</resources>

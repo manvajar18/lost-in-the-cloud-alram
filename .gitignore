@@ -1,0 +1,34 @@
+# Android / Gradle build outputs
+*.iml
+.gradle/
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+local.properties
+
+# Android Studio user state
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/usage.statistics.xml
+.idea/dictionaries/
+.idea/shelf/
+.idea/caches/
+.idea/modules.xml
+.idea/assetWizardSettings.xml
+
+# Signing keys & secrets
+*.jks
+*.keystore
+keystore.properties
+
+# Debug exports & field-test GPS/CSV logs (never commit personal coordinates)
+*.csv
+debug_logs/
+test_logs/
+*.hprof
+
+# OS noise
+.DS_Store
+Thumbs.db

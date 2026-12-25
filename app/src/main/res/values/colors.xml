@@ -1,0 +1,9 @@
+<resources>
+    <color name="bg_surface">#F6F6F7</color>
+    <color name="bg_card">#FFFFFF</color>
+    <color name="border_subtle">#1A111318</color>
+    <color name="text_primary">#111318</color>
+    <color name="text_secondary">#525866</color>
+    <color name="accent">#1E3A5F</color>
+    <color name="accent_on">#FFFFFF</color>
+</resources>
