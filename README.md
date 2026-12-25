@@ -47,3 +47,10 @@ See [`FIELD_TEST_PROTOCOL.md`](FIELD_TEST_PROTOCOL.md) and [`FIELD_TEST_REPORT.m
 
 ## Credits
 - UI polishing skill in `.agents/skills/unslop/` is **unslop** by Damir Sokolovsky (`@heydamir`), licensed under **CC BY 4.0**.
+- QR generation and scanning use **ZXing (`zxing-android-embedded`)** under **Apache License 2.0**.
+- Local persistence and UI components use **AndroidX, Room, and Material Components** under **Apache License 2.0**.
+
+## Copyright & License
+**Copyright © 2026 Manvajar. All rights reserved.**
+
+Original source code, UI designs, and app icon in this repository are proprietary and may not be copied, modified, or redistributed without prior written permission. See [`LICENSE`](LICENSE) for full terms and third-party notices.

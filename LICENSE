@@ -1,0 +1,30 @@
+Lost in the Cloud Alram
+Copyright (c) 2026 Manvajar. All rights reserved.
+
+PROPRIETARY LICENSE — ALL RIGHTS RESERVED
+
+Permission is NOT granted to copy, modify, publish, distribute, sublicense,
+sell, or create derivative works from the original source code, assets, app
+icon, UI designs, or binaries of "Lost in the Cloud Alram" without prior
+written permission from the copyright holder (Manvajar).
+
+Viewing this repository publicly on GitHub does not grant a license to reuse
+or redistribute this software.
+
+---
+
+THIRD-PARTY NOTICES (NOT CLAIMED UNDER THIS LICENSE)
+
+The following third-party components remain governed by their own respective
+licenses:
+
+1. unslop (under .agents/skills/unslop/)
+   Author: Damir Sokolovsky (@heydamir)
+   License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+   https://heydamir.design/unslop
+
+2. ZXing / zxing-android-embedded
+   License: Apache License 2.0
+
+3. AndroidX, Room, Material Components for Android
+   License: Apache License 2.0
