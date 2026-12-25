@@ -11,7 +11,7 @@ Offline Android (Java) family proximity helper for fairs, festivals, and crowded
 
 ## Phase Roadmap
 - [x] **Phase 0** — Foundation, BLE packet contract (`PacketCodec`), capability probe, API 26+ permission helper, unit tests, GitHub setup
-- [ ] **Phase 1** — Two-phone filtered BLE detection (`TetherService` foreground service + `ScanFilter`)
+- [x] **Phase 1** — Two-phone filtered BLE detection (`TetherService` foreground service + `ScanFilter`)
 - [ ] **Phase 2** — Kalman smoothing, Near/Far/Lost state machine, hysteresis, CSV logger
 - [ ] **Phase 3** — Alarm system (`USAGE_ALARM`), snooze, and screen-off / soak survival
 - [ ] **Phase 4** — Room database, QR group joining (ZXing), unique member IDs

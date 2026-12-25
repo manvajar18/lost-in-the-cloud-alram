@@ -24,6 +24,10 @@
     <!-- Required on Android 13+ (API 33+) for foreground service & alarm notifications -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Foreground service permissions for continuous BLE scanning/advertising -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+
     <!-- Declare BLE optional so install succeeds and the capability probe can explain status -->
     <uses-feature
         android:name="android.hardware.bluetooth_le"
@@ -43,6 +47,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".service.TetherService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
 
     </application>
 

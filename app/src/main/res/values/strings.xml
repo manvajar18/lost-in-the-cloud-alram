@@ -1,6 +1,19 @@
 <resources>
     <string name="app_name">Lost in the Cloud Alram</string>
-    <string name="phase_badge">Phase 0 diagnostic</string>
+    <string name="phase_badge">Phase 1 · Two-phone filtered BLE detection</string>
+    <string name="section_tether">Live BLE test (filtered ScanFilter)</string>
+    <string name="label_member_id">This phone member number</string>
+    <string name="member_1">#1</string>
+    <string name="member_2">#2</string>
+    <string name="member_3">#3</string>
+    <string name="member_4">#4</string>
+    <string name="btn_start_tracking">Start tracking</string>
+    <string name="btn_stop_tracking">Stop</string>
+    <string name="label_detected">Detected group members</string>
+    <string name="empty_detected">No other group phone detected yet</string>
+    <string name="duplicate_id_warning">Warning: another phone is broadcasting your same member number. Pick a different number on one phone.</string>
+    <string name="channel_status_name">Proximity tracking status</string>
+    <string name="channel_status_desc">Persistent notification while scanning and broadcasting for your group</string>
     <string name="section_codec">Packet contract self-test</string>
     <string name="section_ble">Bluetooth LE hardware check</string>
     <string name="section_permissions">Runtime permissions</string>
