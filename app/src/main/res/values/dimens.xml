@@ -8,13 +8,13 @@
     <dimen name="space_24">24dp</dimen>
     <dimen name="space_32">32dp</dimen>
 
-    <!-- Nested radii (inner = outer - padding, min 4dp) -->
-    <dimen name="radius_nav">28dp</dimen>
-    <dimen name="radius_nav_active">22dp</dimen>
-    <dimen name="radius_panel">20dp</dimen>
-    <dimen name="radius_card">16dp</dimen>
-    <dimen name="radius_control">10dp</dimen>
-    <dimen name="radius_tag">6dp</dimen>
+    <!-- Nested radii (inner = outer - padding) with full rounded pill buttons -->
+    <dimen name="radius_nav">32dp</dimen>
+    <dimen name="radius_nav_active">26dp</dimen>
+    <dimen name="radius_panel">24dp</dimen>
+    <dimen name="radius_card">22dp</dimen>
+    <dimen name="radius_control">24dp</dimen>
+    <dimen name="radius_tag">16dp</dimen>
 
     <!-- Touch targets & chrome -->
     <dimen name="touch_height">44dp</dimen>

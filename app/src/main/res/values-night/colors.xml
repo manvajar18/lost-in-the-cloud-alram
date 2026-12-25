@@ -1,38 +1,40 @@
 <resources>
-    <!-- Ink dark neutral ramp (tuned for night Liquid Glass with 4.5:1+ contrast) -->
-    <color name="canvas_top">#0B0F17</color>
-    <color name="canvas_bottom">#131B29</color>
-    <color name="canvas_sheen">#286EA8FE</color>
+    <!-- Ember & Sand dark neutral ramp (smoked obsidian Liquid Glass, 4.5:1+ night contrast) -->
+    <color name="canvas_top">#14110F</color>
+    <color name="canvas_bottom">#211B16</color>
+    <color name="canvas_sheen">#28FB923C</color>
+    <color name="canvas_sheen_bottom">#1AB45309</color>
 
-    <color name="glass_fill">#BF161D2B</color>
-    <color name="glass_fill_raised">#CC1F293B</color>
-    <color name="glass_fill_nav">#F0131A26</color>
-    <color name="glass_nav_active">#246EA8FE</color>
-    <color name="glass_stroke">#20EEF2F7</color>
-    <color name="glass_specular_top">#2EFFFFFF</color>
+    <color name="glass_fill">#C7231D19</color>
+    <color name="glass_fill_raised">#DB302822</color>
+    <color name="glass_fill_nav">#F01C1714</color>
+    <color name="glass_nav_active">#2DFB923C</color>
+    <color name="glass_stroke">#21F6ECE0</color>
+    <color name="glass_specular_top">#3BFFF8EE</color>
+    <color name="glass_inner_gloss">#12FFF8EE</color>
 
-    <color name="text_primary">#EEF2F7</color>
-    <color name="text_secondary">#A3B1C6</color>
-    <color name="text_muted">#7E8DA3</color>
+    <color name="text_primary">#F5ECE2</color>
+    <color name="text_secondary">#BAAEA0</color>
+    <color name="text_muted">#938679</color>
 
-    <!-- Single cobalt-sky accent (7.5:1 on dark card, 8.3:1 dark ink on accent) -->
-    <color name="accent">#6EA8FE</color>
-    <color name="accent_on">#0B0F17</color>
-    <color name="accent_soft">#226EA8FE</color>
+    <!-- Single lantern-ember accent (8.2:1 with dark ink text) -->
+    <color name="accent">#FB923C</color>
+    <color name="accent_on">#14110F</color>
+    <color name="accent_soft">#2DFB923C</color>
 
-    <!-- Restrained semantic colors -->
+    <!-- Semantic states -->
     <color name="state_near">#4ADE80</color>
     <color name="state_near_bg">#224ADE80</color>
     <color name="state_far">#FBBF24</color>
     <color name="state_far_bg">#22FBBF24</color>
     <color name="state_lost">#F87171</color>
-    <color name="state_lost_bg">#28DC2626</color>
-    <color name="state_lost_on">#0B0F17</color>
+    <color name="state_lost_bg">#28B91C1C</color>
+    <color name="state_lost_on">#14110F</color>
 
-    <color name="dial_ring_base">#22EEF2F7</color>
+    <color name="dial_ring_base">#24F6ECE0</color>
     <color name="dial_warmer">#FB923C</color>
-    <color name="dial_cooler">#60A5FA</color>
+    <color name="dial_cooler">#2DD4BF</color>
     <color name="dial_holding">#4ADE80</color>
 
-    <color name="ripple_neutral">#22EEF2F7</color>
+    <color name="ripple_neutral">#22F6ECE0</color>
 </resources>
