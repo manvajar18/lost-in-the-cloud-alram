@@ -32,9 +32,12 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <!-- Declare BLE optional so install succeeds and the capability probe can explain status -->
+    <!-- Declare BLE and camera optional so install succeeds even on restricted hardware -->
     <uses-feature
         android:name="android.hardware.bluetooth_le"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.camera"
         android:required="false" />
 
     <application

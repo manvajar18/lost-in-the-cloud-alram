@@ -1,8 +1,17 @@
 <resources>
     <string name="app_name">Lost in the Cloud Alram</string>
-    <string name="phase_badge">Phase 3 · Alarms &amp; screen-off survival</string>
+    <string name="phase_badge">Phase 4 · Room database, groups &amp; QR joining</string>
+    <string name="section_group">Family group &amp; QR joining (Room DB)</string>
+    <string name="btn_create_group">Create group</string>
+    <string name="btn_show_qr">Show QR</string>
+    <string name="btn_scan_qr">Scan QR</string>
+    <string name="btn_enter_code">Enter code</string>
+    <string name="btn_rename_member">Rename</string>
+    <string name="btn_leave_group">Leave</string>
+    <string name="btn_autofix_id">Pick new unique ID automatically</string>
+    <string name="group_none">No saved group yet (using test group 4C43-0001). Create a group or scan a QR code.</string>
     <string name="section_tether">Live proximity tracker (filtered ScanFilter)</string>
-    <string name="label_member_id">This phone member number</string>
+    <string name="label_member_id">Quick test member number (when no QR group is active)</string>
     <string name="member_1">#1</string>
     <string name="member_2">#2</string>
     <string name="member_3">#3</string>

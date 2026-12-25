@@ -1,0 +1,23 @@
+package com.manvajar.lostinthecloudalram.data;
+
+import androidx.room.Dao;
+import androidx.room.Insert;
+import androidx.room.Query;
+
+import java.util.List;
+
+@Dao
+public interface SightingDao {
+
+    @Insert
+    long insert(SightingEntity sighting);
+
+    @Query("SELECT * FROM sightings WHERE groupId = :groupId ORDER BY timestampWallMs DESC LIMIT :limit")
+    List<SightingEntity> getRecentForGroup(int groupId, int limit);
+
+    @Query("SELECT COUNT(*) FROM sightings WHERE groupId = :groupId")
+    int countForGroup(int groupId);
+
+    @Query("DELETE FROM sightings WHERE groupId = :groupId")
+    void deleteForGroup(int groupId);
+}

@@ -14,7 +14,7 @@ Offline Android (Java) family proximity helper for fairs, festivals, and crowded
 - [x] **Phase 1** — Two-phone filtered BLE detection (`TetherService` foreground service + `ScanFilter`)
 - [x] **Phase 2** — Kalman smoothing, Near/Far/Lost state machine, hysteresis, CSV logger
 - [x] **Phase 3** — Alarm system (`USAGE_ALARM`), snooze, and screen-off / soak survival
-- [ ] **Phase 4** — Room database, QR group joining (ZXing), unique member IDs
+- [x] **Phase 4** — Room database, QR group joining (ZXing), unique member IDs
 - [ ] **Phase 5** — SOS broadcast bit and offline last-seen GPS (`LocationManager`)
 - [ ] **Phase 6** — Full 5-screen UI + local `unslop` design pass
 - [ ] **Phase 7** — Field testing (open ground, crowd, pockets/bags), threshold tuning, summary report

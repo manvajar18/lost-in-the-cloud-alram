@@ -46,12 +46,17 @@ import com.manvajar.lostinthecloudalram.ble.RawSighting;
 import com.manvajar.lostinthecloudalram.ble.RawSightingStore;
 import com.manvajar.lostinthecloudalram.ble.ScanStartGuard;
 import com.manvajar.lostinthecloudalram.ble.TrackerConfig;
+import com.manvajar.lostinthecloudalram.data.GroupRepository;
 import com.manvajar.lostinthecloudalram.ui.MainActivity;
 import com.manvajar.lostinthecloudalram.util.DebugLogExporter;
 
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Foreground service that broadcasts this phone's BLE group packet and scans for the same group
@@ -115,6 +120,7 @@ public class TetherService extends Service {
         public final int scanRefreshCount;
         public final boolean ignoringBatteryOptimizations;
         public final List<Integer> unacknowledgedLostIds;
+        public final Map<Integer, String> memberLabels;
         public final List<RawSighting> sightings;
         public final List<MemberStatus> memberStatuses;
 
@@ -141,6 +147,7 @@ public class TetherService extends Service {
                 int scanRefreshCount,
                 boolean ignoringBatteryOptimizations,
                 List<Integer> unacknowledgedLostIds,
+                Map<Integer, String> memberLabels,
                 List<RawSighting> sightings,
                 List<MemberStatus> memberStatuses) {
             this.state = state;
@@ -165,6 +172,7 @@ public class TetherService extends Service {
             this.scanRefreshCount = scanRefreshCount;
             this.ignoringBatteryOptimizations = ignoringBatteryOptimizations;
             this.unacknowledgedLostIds = unacknowledgedLostIds;
+            this.memberLabels = memberLabels;
             this.sightings = sightings;
             this.memberStatuses = memberStatuses;
         }
@@ -189,7 +197,9 @@ public class TetherService extends Service {
     private final MemberTracker memberTracker = new MemberTracker(TrackerConfig.normal());
     private final AlarmPolicy alarmPolicy = new AlarmPolicy();
     private AlertManager alertManager;
+    private GroupRepository groupRepository;
     private DebugLogExporter debugLogExporter;
+    private volatile Map<Integer, String> memberLabels = new HashMap<>();
 
     private BluetoothAdapter bluetoothAdapter;
     private BluetoothLeScanner scanner;
@@ -319,6 +329,7 @@ public class TetherService extends Service {
         super.onCreate();
         createStatusChannel();
         alertManager = new AlertManager(this);
+        groupRepository = GroupRepository.getInstance(this);
         debugLogExporter = new DebugLogExporter(this);
         BluetoothManager manager = (BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE);
         bluetoothAdapter = manager != null ? manager.getAdapter() : null;
@@ -381,6 +392,7 @@ public class TetherService extends Service {
             }
             lastTransitionSummary = "None yet";
             scanRefreshCount = 0;
+            refreshMemberLabels();
             startBleSession();
             startTrackerTick();
         } else if (!scanning && isBluetoothOn()) {
@@ -505,6 +517,27 @@ public class TetherService extends Service {
         }
     }
 
+    public void refreshMemberLabels() {
+        if (groupRepository == null) {
+            return;
+        }
+        int g = activeGroupId;
+        groupRepository.getMemberLabelsMap(g, map -> {
+            if (g == activeGroupId && map != null) {
+                memberLabels = map;
+                dispatchSnapshot();
+            }
+        });
+    }
+
+    public Set<Integer> getSeenRemoteMemberIds() {
+        Set<Integer> ids = new HashSet<>();
+        for (RawSighting s : sightingStore.getSnapshotSorted()) {
+            ids.add(s.getMemberId());
+        }
+        return ids;
+    }
+
     public ServiceSnapshot getCurrentSnapshot() {
         long now = SystemClock.elapsedRealtime();
         boolean csvLogging = debugLogExporter != null && debugLogExporter.isLogging();
@@ -534,6 +567,7 @@ public class TetherService extends Service {
                 scanRefreshCount,
                 PermissionHelper.isIgnoringBatteryOptimizations(this),
                 alarmPolicy.getUnacknowledgedLostIdsSorted(),
+                new HashMap<>(memberLabels),
                 sightingStore.getSnapshotSorted(),
                 memberTracker.getSnapshotsSorted(now));
     }
@@ -771,18 +805,30 @@ public class TetherService extends Service {
     }
 
     private void onMemberTransition(MemberTransition transition, long nowElapsedMs) {
+        String label = formatMemberTag(transition.getMemberId());
         lastTransitionSummary = String.format(
                 Locale.US,
-                "#%d %s -> %s (%.1f dBm)",
-                transition.getMemberId(),
+                "%s %s -> %s (%.1f dBm)",
+                label,
                 transition.getPreviousState().name(),
                 transition.getNewState().name(),
                 transition.getFilteredRssiDbm());
+        if (groupRepository != null) {
+            groupRepository.recordTransition(activeGroupId, transition, System.currentTimeMillis());
+        }
         if (debugLogExporter != null && debugLogExporter.isLogging()) {
             debugLogExporter.logTransition(transition);
         }
         AlarmPolicy.Action action = alarmPolicy.onTransition(transition, nowElapsedMs);
         applyAlarmAction(action, transition.getMemberId());
+    }
+
+    private String formatMemberTag(int memberId) {
+        String custom = memberLabels.get(memberId);
+        if (custom != null && !custom.isEmpty() && !custom.startsWith("Member #")) {
+            return custom + " (#" + memberId + ")";
+        }
+        return "#" + memberId;
     }
 
     private void applyAlarmAction(AlarmPolicy.Action action, @Nullable Integer memberId) {

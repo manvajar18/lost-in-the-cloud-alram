@@ -11,9 +11,18 @@ android {
         minSdk 26
         targetSdk 37
         versionCode 1
-        versionName "0.0.1"
+        versionName "0.4.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+
+        javaCompileOptions {
+            annotationProcessorOptions {
+                arguments += [
+                    "room.schemaLocation": "$projectDir/schemas".toString(),
+                    "room.incremental"   : "true"
+                ]
+            }
+        }
     }
 
     buildTypes {
@@ -40,6 +49,10 @@ dependencies {
     implementation libs.appcompat
     implementation libs.material
     implementation libs.constraintlayout
+    implementation libs.room.runtime
+    implementation libs.zxing.embedded
+
+    annotationProcessor libs.room.compiler
 
     testImplementation libs.junit
 }
