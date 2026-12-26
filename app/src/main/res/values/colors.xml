@@ -1,40 +1,43 @@
 <resources>
-    <!-- Ember & Sand light neutral ramp (warm parchment Liquid Glass, 4.5:1+ daylight contrast) -->
-    <color name="canvas_top">#F6F1E9</color>
-    <color name="canvas_bottom">#E8DDD0</color>
-    <color name="canvas_sheen">#24C2410C</color>
-    <color name="canvas_sheen_bottom">#18B45309</color>
+    <!-- Crisp minimalist Light neutral ramp (exact counterpart to dark grouped-list UI) -->
+    <color name="canvas_top">#F2F3F5</color>
+    <color name="canvas_bottom">#F2F3F5</color>
+    <color name="canvas_sheen">#00000000</color>
+    <color name="canvas_sheen_bottom">#00000000</color>
 
-    <color name="glass_fill">#CCFFFCF7</color>
-    <color name="glass_fill_raised">#E6F2EADF</color>
-    <color name="glass_fill_nav">#F2FFFCF8</color>
-    <color name="glass_nav_active">#1FC2410C</color>
-    <color name="glass_stroke">#1F443020</color>
-    <color name="glass_specular_top">#E6FFFFFF</color>
-    <color name="glass_inner_gloss">#22FFFFFF</color>
+    <color name="glass_fill">#FFFFFF</color>
+    <color name="glass_fill_raised">#E8EAEE</color>
+    <color name="glass_fill_nav">#FFFFFF</color>
+    <color name="glass_nav_active">#ECEEF2</color>
+    <color name="glass_stroke">#E2E5EA</color>
+    <color name="divider_hairline">#E7E9ED</color>
+    <color name="glass_specular_top">#00000000</color>
+    <color name="glass_inner_gloss">#00000000</color>
 
-    <color name="text_primary">#221A14</color>
-    <color name="text_secondary">#625347</color>
-    <color name="text_muted">#7C6D60</color>
+    <color name="text_primary">#111318</color>
+    <color name="text_secondary">#5E6269</color>
+    <color name="text_muted">#656970</color>
 
-    <!-- Single burnished terracotta accent (5.2:1 with white text) -->
-    <color name="accent">#C2410C</color>
+    <!-- Single cobalt pill accent (4.73:1 with white text) -->
+    <color name="accent">#166FE5</color>
     <color name="accent_on">#FFFFFF</color>
-    <color name="accent_soft">#1FC2410C</color>
+    <color name="accent_soft">#1A166FE5</color>
 
-    <!-- Semantic states (deep crimson Lost stays distinct from terracotta Ember) -->
+    <!-- Semantic states -->
     <color name="state_near">#15803D</color>
-    <color name="state_near_bg">#1A15803D</color>
+    <color name="state_near_bg">#1615803D</color>
     <color name="state_far">#B45309</color>
-    <color name="state_far_bg">#1FB45309</color>
-    <color name="state_lost">#991B1B</color>
-    <color name="state_lost_bg">#1A991B1B</color>
+    <color name="state_far_bg">#1AB45309</color>
+    <color name="state_lost">#C92A2A</color>
+    <color name="state_lost_bg">#14C92A2A</color>
     <color name="state_lost_on">#FFFFFF</color>
 
-    <color name="dial_ring_base">#22443020</color>
-    <color name="dial_warmer">#C2410C</color>
-    <color name="dial_cooler">#0F766E</color>
+    <color name="dial_ring_base">#1A111318</color>
+    <color name="dial_warmer">#166FE5</color>
+    <color name="dial_cooler">#0E7490</color>
     <color name="dial_holding">#15803D</color>
 
-    <color name="ripple_neutral">#18443020</color>
+    <color name="ripple_neutral">#14111318</color>
+    <color name="switch_track_off">#D1D5DB</color>
+    <color name="switch_thumb_off">#FFFFFF</color>
 </resources>

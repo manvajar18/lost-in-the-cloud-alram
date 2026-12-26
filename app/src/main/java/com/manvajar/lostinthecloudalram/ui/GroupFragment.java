@@ -118,7 +118,18 @@ public class GroupFragment extends Fragment implements TetherHost.SnapshotObserv
         }
         binding.layoutSavedMembers.removeAllViews();
         LayoutInflater inflater = LayoutInflater.from(requireContext());
-        for (MemberEntity member : members) {
+        int dividerHeight = Math.max(1, Math.round(getResources().getDisplayMetrics().density));
+        int dividerColor = androidx.core.content.ContextCompat.getColor(
+                requireContext(), R.color.divider_hairline);
+        for (int i = 0; i < members.size(); i++) {
+            if (i > 0) {
+                View divider = new View(requireContext());
+                divider.setLayoutParams(new ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, dividerHeight));
+                divider.setBackgroundColor(dividerColor);
+                binding.layoutSavedMembers.addView(divider);
+            }
+            MemberEntity member = members.get(i);
             View row = inflater.inflate(R.layout.item_saved_member, binding.layoutSavedMembers, false);
             TextView name = row.findViewById(R.id.textSavedName);
             TextView meta = row.findViewById(R.id.textSavedMeta);

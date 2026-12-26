@@ -29,7 +29,6 @@ public class SignalDialView extends View {
 
     private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint glassDiscPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint specularPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint activeArcPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint corePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint titlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -63,10 +62,6 @@ public class SignalDialView extends View {
 
         glassDiscPaint.setStyle(Paint.Style.FILL);
         glassDiscPaint.setColor(ContextCompat.getColor(context, R.color.glass_fill));
-
-        specularPaint.setStyle(Paint.Style.STROKE);
-        specularPaint.setStrokeWidth(1.5f * density);
-        specularPaint.setColor(ContextCompat.getColor(context, R.color.glass_specular_top));
 
         activeArcPaint.setStyle(Paint.Style.STROKE);
         activeArcPaint.setStrokeWidth(7f * density);
@@ -157,12 +152,8 @@ public class SignalDialView extends View {
             return;
         }
 
-        // Translucent frosted optical disc
+        // Matte elevated concentric disc matching grouped-card surface
         canvas.drawCircle(cx, cy, maxRadius, glassDiscPaint);
-
-        // Specular top rim arc (liquid glass cue, zero colored glow)
-        arcBounds.set(cx - maxRadius + 2f, cy - maxRadius + 2f, cx + maxRadius - 2f, cy + maxRadius - 2f);
-        canvas.drawArc(arcBounds, 200f, 140f, false, specularPaint);
 
         // 4 concentric neutral range rings
         for (int i = 1; i <= 4; i++) {

@@ -101,6 +101,10 @@ public interface TetherHost {
 
     void dialEmergencyNumber(String number);
 
+    int getAppearanceMode();
+
+    void openAppearanceDialog();
+
     void registerSnapshotObserver(SnapshotObserver observer);
 
     void unregisterSnapshotObserver(SnapshotObserver observer);

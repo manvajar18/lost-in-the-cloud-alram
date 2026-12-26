@@ -98,7 +98,7 @@ public class HistoryFragment extends Fragment {
                         }
                     }
                     binding.btnOpenLastGps.setEnabled(latestGpsRow != null);
-                    binding.btnOpenLastGps.setAlpha(latestGpsRow != null ? 1f : 0.45f);
+                    binding.btnOpenLastGps.setAlpha(latestGpsRow != null ? 1f : 0.6f);
                 }));
     }
 }

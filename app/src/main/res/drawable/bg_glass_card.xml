@@ -1,38 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Frosted liquid-glass fill with crisp hairline border -->
-    <item>
-        <shape android:shape="rectangle">
-            <solid android:color="@color/glass_fill" />
-            <corners android:radius="@dimen/radius_card" />
-            <stroke
-                android:width="1dp"
-                android:color="@color/glass_stroke" />
-        </shape>
-    </item>
-    <!-- Ultra-subtle inner top-to-bottom optical gloss (same neutral tone, zero hue gradient) -->
-    <item
-        android:top="1dp"
-        android:left="1dp"
-        android:right="1dp"
-        android:bottom="1dp">
-        <shape android:shape="rectangle">
-            <corners android:radius="21dp" />
-            <gradient
-                android:angle="270"
-                android:startColor="@color/glass_inner_gloss"
-                android:endColor="@android:color/transparent" />
-        </shape>
-    </item>
-    <!-- Specular 1dp top glass rim highlight -->
-    <item
-        android:top="1dp"
-        android:left="18dp"
-        android:right="18dp"
-        android:gravity="top">
-        <shape android:shape="rectangle">
-            <size android:height="1dp" />
-            <solid android:color="@color/glass_specular_top" />
-        </shape>
-    </item>
-</layer-list>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/glass_fill" />
+    <corners android:radius="@dimen/radius_card" />
+    <stroke
+        android:width="1dp"
+        android:color="@color/glass_stroke" />
+</shape>

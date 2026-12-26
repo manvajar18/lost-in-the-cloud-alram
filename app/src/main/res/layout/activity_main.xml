@@ -3,52 +3,74 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/rootContainer"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/canvas_top">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- Quiet top header -->
+        <!-- Minimalist reference-style top header -->
         <LinearLayout
             android:id="@+id/topHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="20dp"
+            android:paddingHorizontal="16dp"
             android:paddingTop="12dp"
-            android:paddingBottom="8dp">
+            android:paddingBottom="10dp">
 
-            <View
-                android:id="@+id/headerStatusDot"
-                android:layout_width="8dp"
-                android:layout_height="8dp"
-                android:background="@drawable/bg_status_dot" />
+            <FrameLayout
+                android:id="@+id/btnHeaderLeading"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_icon_circle"
+                android:clickable="true"
+                android:focusable="true">
+
+                <View
+                    android:id="@+id/headerStatusDot"
+                    android:layout_width="10dp"
+                    android:layout_height="10dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_status_dot" />
+
+                <ImageView
+                    android:id="@+id/iconHeaderBack"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_back"
+                    android:visibility="gone"
+                    app:tint="@color/text_primary" />
+            </FrameLayout>
 
             <TextView
                 android:id="@+id/textHeaderTitle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="14dp"
                 android:layout_weight="1"
                 android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
                 android:text="@string/live_title"
                 android:textColor="@color/text_primary"
-                android:textSize="22sp" />
+                android:textSize="20sp" />
 
             <TextView
                 android:id="@+id/textHeaderBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_tag_quiet"
-                android:fontFamily="monospace"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="4dp"
+                android:fontFamily="sans-serif-medium"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="6dp"
                 android:text="@string/state_stopped"
                 android:textColor="@color/text_secondary"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <FrameLayout
@@ -58,7 +80,15 @@
             android:layout_weight="1" />
     </LinearLayout>
 
-    <!-- Floating Liquid Glass Bottom Navigation Capsule -->
+    <!-- Bottom scrim so scrolling cards melt cleanly behind the capsule -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="112dp"
+        android:layout_gravity="bottom"
+        android:background="@drawable/bg_nav_scrim"
+        android:importantForAccessibility="no" />
+
+    <!-- Matte Minimalist Bottom Navigation Capsule -->
     <LinearLayout
         android:id="@+id/bottomNavCapsule"
         android:layout_width="match_parent"
@@ -68,10 +98,10 @@
         android:layout_marginBottom="16dp"
         android:background="@drawable/bg_glass_nav"
         android:baselineAligned="false"
-        android:elevation="6dp"
+        android:elevation="0dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="6dp">
+        android:padding="5dp">
 
         <LinearLayout
             android:id="@+id/navLive"
@@ -91,15 +121,16 @@
                 android:layout_height="20dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_nav_live"
-                app:tint="@color/accent" />
+                app:tint="@color/text_primary" />
 
             <TextView
                 android:id="@+id/labelNavLive"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
+                android:fontFamily="sans-serif-medium"
                 android:text="@string/nav_live"
-                android:textColor="@color/accent"
+                android:textColor="@color/text_primary"
                 android:textSize="11sp" />
         </LinearLayout>
 

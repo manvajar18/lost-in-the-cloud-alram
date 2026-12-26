@@ -172,4 +172,43 @@
     <string name="delete_all_confirm">Delete everything</string>
     <string name="toast_all_data_deleted">All local data deleted</string>
     <string name="toast_no_dialer">No phone dialer app available</string>
+
+    <!-- Redesign grouped-list section headers & row subtitles -->
+    <string name="section_overview">Overview</string>
+    <string name="section_members">Members</string>
+    <string name="section_emergency_sos">SOS broadcast</string>
+    <string name="section_reading">Signal reading</string>
+    <string name="section_active_group">Active group</string>
+    <string name="section_join_options">Join options</string>
+    <string name="section_quick_test">Quick test</string>
+    <string name="section_saved_locally">Saved locally</string>
+    <string name="section_events">Events</string>
+    <string name="section_app_settings">App settings</string>
+    <string name="label_lost_alarm">Lost alarm</string>
+    <string name="sub_lost_alarm">Ring when a member is Lost</string>
+    <string name="label_far_alert">Far gentle buzz</string>
+    <string name="sub_far_alert">Short buzz when a member drifts Far</string>
+    <string name="label_sos_send">Allow sending SOS</string>
+    <string name="sub_sos_send">Off by default; never auto-calls 112</string>
+    <string name="label_battery_opt">Battery optimization</string>
+    <string name="label_app_settings">App settings</string>
+    <string name="label_request_perms">Bluetooth &amp; location permissions</string>
+    <string name="sub_request_perms">Required for scanning and last-seen GPS</string>
+    <string name="label_emergency_112">112 Emergency</string>
+    <string name="sub_emergency_112">Opens dialer, never auto-calls</string>
+    <string name="label_emergency_1098">1098 Childline</string>
+    <string name="sub_emergency_1098">24x7 child help service</string>
+    <string name="label_app_appearance">App appearance</string>
+    <string name="appearance_system">System</string>
+    <string name="appearance_dark">Dark</string>
+    <string name="appearance_light">Light</string>
+    <string name="dialog_appearance_title">App appearance</string>
+    <string name="sub_scan_qr">Join an existing family group offline</string>
+    <string name="sub_enter_code">Type an 8-character hex code</string>
+    <string name="sub_rename_member">Set a custom name on this phone</string>
+    <string name="sub_leave_group">Stop tracking and clear local roster</string>
+    <string name="sub_privacy_notice">100% offline, 30-day retention</string>
+    <string name="sub_delete_all_data">Erase group, history, logs, and consent</string>
+    <string name="label_sos_card_title">SOS alert</string>
+    <string name="sub_sos_card">Hold 2 seconds to alert nearby phones</string>
 </resources>

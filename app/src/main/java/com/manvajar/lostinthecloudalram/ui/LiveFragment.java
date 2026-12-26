@@ -289,10 +289,7 @@ public class LiveFragment extends Fragment implements TetherHost.SnapshotObserve
             binding.btnHoldSos.setBackgroundTintList(
                     ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.glass_fill_raised)));
             binding.btnHoldSos.setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary));
-            binding.btnHoldSos.setStrokeColor(
-                    ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.glass_stroke)));
-            binding.btnHoldSos.setStrokeWidth(
-                    Math.round(getResources().getDisplayMetrics().density));
+            binding.btnHoldSos.setStrokeWidth(0);
         } else {
             binding.btnHoldSos.setText(R.string.btn_hold_sos);
             binding.btnHoldSos.setBackgroundTintList(

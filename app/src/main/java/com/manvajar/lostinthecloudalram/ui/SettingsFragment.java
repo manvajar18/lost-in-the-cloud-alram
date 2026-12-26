@@ -9,6 +9,7 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.fragment.app.Fragment;
 
 import com.manvajar.lostinthecloudalram.R;
@@ -105,9 +106,18 @@ public class SettingsFragment extends Fragment implements TetherHost.SnapshotObs
         binding.btnNoteBag.setOnClickListener(v -> sendNote("In bag"));
         binding.btnNoteCrowd.setOnClickListener(v -> sendNote("Crowded room"));
 
-        binding.btnRefreshDiag.setOnClickListener(v -> refreshDiagnostics());
+        binding.btnRefreshDiag.setOnClickListener(v -> {
+            refreshDiagnostics();
+            if (binding.textDiagnosticsBody.getVisibility() != View.VISIBLE) {
+                binding.textDiagnosticsBody.setVisibility(View.VISIBLE);
+                binding.textDiagnosticsBody.setAlpha(0f);
+                binding.textDiagnosticsBody.animate().alpha(1f).setDuration(180L).start();
+            }
+        });
         binding.btnDial112.setOnClickListener(v -> host.dialEmergencyNumber("112"));
         binding.btnDial1098.setOnClickListener(v -> host.dialEmergencyNumber("1098"));
+        binding.rowAppearance.setOnClickListener(v -> host.openAppearanceDialog());
+        binding.textAppearanceValue.setText(appearanceLabel(host.getAppearanceMode()));
         binding.btnPrivacyNotice.setOnClickListener(v -> host.openPrivacyNoticeDialog(false));
         binding.btnDeleteAllData.setOnClickListener(v -> host.openDeleteAllDataDialog());
         binding.headerDiagnostics.setOnClickListener(v -> {
@@ -197,6 +207,16 @@ public class SettingsFragment extends Fragment implements TetherHost.SnapshotObs
         } else {
             binding.togglePreset.check(R.id.btnPresetNormal);
         }
+    }
+
+    private int appearanceLabel(int mode) {
+        if (mode == AppCompatDelegate.MODE_NIGHT_YES) {
+            return R.string.appearance_dark;
+        }
+        if (mode == AppCompatDelegate.MODE_NIGHT_NO) {
+            return R.string.appearance_light;
+        }
+        return R.string.appearance_system;
     }
 
     private void refreshDiagnostics() {

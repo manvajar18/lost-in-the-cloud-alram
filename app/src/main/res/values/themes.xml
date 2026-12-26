@@ -10,7 +10,7 @@
         <item name="colorOnSurface">@color/text_primary</item>
         <item name="colorOnSurfaceVariant">@color/text_secondary</item>
         <item name="colorSurfaceContainerLowest">@color/canvas_top</item>
-        <item name="colorSurfaceContainerLow">@color/glass_fill_raised</item>
+        <item name="colorSurfaceContainerLow">@color/glass_fill</item>
         <item name="colorSurfaceContainer">@color/glass_fill</item>
         <item name="colorSurfaceContainerHigh">@color/glass_fill_raised</item>
         <item name="colorOutline">@color/glass_stroke</item>
@@ -22,12 +22,57 @@
         <item name="android:windowLightStatusBar">true</item>
     </style>
 
+    <!-- Quiet sentence-case section label sitting above each rounded card -->
+    <style name="Text.App.SectionHeader" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">12dp</item>
+        <item name="android:layout_marginTop">20dp</item>
+        <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:textSize">13.5sp</item>
+    </style>
+
+    <style name="Widget.App.Row" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/row_min_height</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingHorizontal">16dp</item>
+        <item name="android:paddingVertical">12dp</item>
+    </style>
+
+    <style name="Widget.App.RowIcon" parent="">
+        <item name="android:layout_width">@dimen/icon_size</item>
+        <item name="android:layout_height">@dimen/icon_size</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="tint">@color/text_primary</item>
+    </style>
+
+    <style name="Widget.App.RowDivider" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">1dp</item>
+        <item name="android:layout_marginStart">54dp</item>
+        <item name="android:background">@color/divider_hairline</item>
+    </style>
+
+    <style name="Widget.App.RowDividerFull" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">1dp</item>
+        <item name="android:layout_marginHorizontal">16dp</item>
+        <item name="android:background">@color/divider_hairline</item>
+    </style>
+
     <style name="Widget.App.Button.Primary" parent="Widget.Material3.Button">
-        <item name="android:minHeight">44dp</item>
+        <item name="android:minHeight">40dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:letterSpacing">0</item>
         <item name="backgroundTint">@color/accent</item>
         <item name="android:textColor">@color/accent_on</item>
@@ -36,28 +81,29 @@
         <item name="android:stateListAnimator">@animator/btn_press_scale</item>
     </style>
 
-    <style name="Widget.App.Button.Secondary" parent="Widget.Material3.Button.OutlinedButton">
-        <item name="android:minHeight">44dp</item>
+    <style name="Widget.App.Button.Secondary" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:minHeight">40dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:letterSpacing">0</item>
         <item name="android:textColor">@color/text_primary</item>
         <item name="backgroundTint">@color/glass_fill_raised</item>
-        <item name="strokeColor">@color/glass_stroke</item>
-        <item name="strokeWidth">1dp</item>
         <item name="cornerRadius">@dimen/radius_control</item>
         <item name="rippleColor">@color/ripple_neutral</item>
+        <item name="elevation">0dp</item>
         <item name="android:stateListAnimator">@animator/btn_press_scale</item>
     </style>
 
     <style name="Widget.App.Button.Danger" parent="Widget.Material3.Button">
-        <item name="android:minHeight">48dp</item>
+        <item name="android:minHeight">40dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:letterSpacing">0</item>
         <item name="backgroundTint">@color/state_lost</item>
         <item name="android:textColor">@color/state_lost_on</item>
@@ -66,16 +112,17 @@
         <item name="android:stateListAnimator">@animator/btn_press_scale</item>
     </style>
 
-    <style name="Widget.App.Button.Segment" parent="Widget.Material3.Button.OutlinedButton">
-        <item name="android:minHeight">40dp</item>
+    <style name="Widget.App.Button.Segment" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:minHeight">38dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:letterSpacing">0</item>
-        <item name="strokeColor">@color/glass_stroke</item>
-        <item name="strokeWidth">1dp</item>
-        <item name="cornerRadius">@dimen/radius_control</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="cornerRadius">20dp</item>
+        <item name="elevation">0dp</item>
         <item name="rippleColor">@color/ripple_neutral</item>
         <item name="android:stateListAnimator">@animator/btn_press_scale</item>
     </style>

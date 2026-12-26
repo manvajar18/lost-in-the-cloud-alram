@@ -26,6 +26,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -72,6 +73,7 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
     private static final String KEY_CONSENT_ACCEPTED = "dpdp_consent_accepted";
     private static final String KEY_CONSENT_VERSION = "dpdp_consent_version";
     private static final String KEY_CONSENT_TS = "dpdp_consent_timestamp_ms";
+    private static final String KEY_APPEARANCE_MODE = "app_appearance_mode";
     private static final int CONSENT_VERSION = 1;
     private static final PathInterpolator EASE_OUT = new PathInterpolator(0.22f, 1f, 0.36f, 1f);
 
@@ -151,9 +153,13 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        int savedMode = prefs.getInt(KEY_APPEARANCE_MODE, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
+        AppCompatDelegate.setDefaultNightMode(savedMode);
         super.onCreate(savedInstanceState);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        groupRepository = GroupRepository.getInstance(this);
 
         // Set system bar icon contrast safely down to API 26 (avoids NewApi lint error on v27 attr).
         boolean isNight = (getResources().getConfiguration().uiMode
@@ -178,8 +184,6 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
             return windowInsets;
         });
 
-        prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-        groupRepository = GroupRepository.getInstance(this);
         quickTestMemberId = prefs.getInt(KEY_MEMBER_ID, 1);
         selectedPreset = prefs.getString(KEY_PRESET, "Normal");
         lostAlarmEnabled = prefs.getBoolean(KEY_LOST_ALARM, true);
@@ -187,6 +191,11 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
         sosSendEnabled = prefs.getBoolean(KEY_SOS_SEND_ENABLED, false);
         previewAlertManager = new AlertManager(this);
 
+        binding.btnHeaderLeading.setOnClickListener(v -> {
+            if (currentTab != TAB_LIVE) {
+                navigateToTab(TAB_LIVE);
+            }
+        });
         binding.navLive.setOnClickListener(v -> navigateToTab(TAB_LIVE));
         binding.navFinder.setOnClickListener(v -> navigateToTab(TAB_FINDER));
         binding.navGroup.setOnClickListener(v -> navigateToTab(TAB_GROUP));
@@ -195,10 +204,19 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
 
         reloadActiveGroup();
         updateHeader(null);
-        navigateToTab(TAB_LIVE, false);
+        int initialTab = savedInstanceState != null
+                ? savedInstanceState.getInt("saved_current_tab", TAB_LIVE)
+                : TAB_LIVE;
+        navigateToTab(initialTab, false);
         if (!hasAcceptedPrivacyConsent()) {
             openPrivacyNoticeDialog(true);
         }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt("saved_current_tab", currentTab);
     }
 
     @Override
@@ -277,6 +295,11 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
             binding.textHeaderTitle.setText(titleRes);
         }
         styleBottomNav(tabIndex, animate);
+        boolean isRoot = (tabIndex == TAB_LIVE);
+        binding.headerStatusDot.setVisibility(isRoot ? View.VISIBLE : View.GONE);
+        binding.iconHeaderBack.setVisibility(isRoot ? View.GONE : View.VISIBLE);
+        binding.btnHeaderLeading.setClickable(!isRoot);
+        binding.btnHeaderLeading.setFocusable(!isRoot);
 
         FragmentTransaction tx = getSupportFragmentManager().beginTransaction();
         if (animate) {
@@ -287,7 +310,7 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
     }
 
     private void styleBottomNav(int activeTab, boolean animate) {
-        int activeColor = ContextCompat.getColor(this, R.color.accent);
+        int activeColor = ContextCompat.getColor(this, R.color.text_primary);
         int mutedColor = ContextCompat.getColor(this, R.color.text_muted);
 
         View[] containers = {
@@ -569,6 +592,8 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
                                 this,
                                 R.string.toast_all_data_deleted,
                                 Toast.LENGTH_SHORT).show();
+                        AppCompatDelegate.setDefaultNightMode(
+                                AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
                         navigateToTab(TAB_LIVE, true);
                     });
                 })
@@ -587,6 +612,43 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
         } catch (Exception e) {
             Toast.makeText(this, R.string.toast_no_dialer, Toast.LENGTH_SHORT).show();
         }
+    }
+
+    @Override
+    public int getAppearanceMode() {
+        return prefs.getInt(KEY_APPEARANCE_MODE, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
+    }
+
+    @Override
+    public void openAppearanceDialog() {
+        String[] labels = {
+            getString(R.string.appearance_system),
+            getString(R.string.appearance_dark),
+            getString(R.string.appearance_light)
+        };
+        int[] modes = {
+            AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,
+            AppCompatDelegate.MODE_NIGHT_YES,
+            AppCompatDelegate.MODE_NIGHT_NO
+        };
+        int currentMode = getAppearanceMode();
+        int checked = 0;
+        for (int i = 0; i < modes.length; i++) {
+            if (modes[i] == currentMode) {
+                checked = i;
+                break;
+            }
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.dialog_appearance_title)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    int next = modes[which];
+                    prefs.edit().putInt(KEY_APPEARANCE_MODE, next).apply();
+                    dialog.dismiss();
+                    AppCompatDelegate.setDefaultNightMode(next);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     @Override

@@ -166,9 +166,12 @@ public class FinderFragment extends Fragment implements TetherHost.SnapshotObser
             chip.setText(formatName(s.getMemberId(), labels));
             chip.setCheckable(true);
             chip.setChecked(s.getMemberId() == selected);
-            chip.setChipBackgroundColorResource(R.color.glass_fill);
-            chip.setChipStrokeColorResource(R.color.glass_stroke);
-            chip.setChipStrokeWidth(1f);
+            chip.setChipBackgroundColorResource(R.color.segment_bg_tint);
+            chip.setTextColor(androidx.core.content.ContextCompat.getColorStateList(
+                    requireContext(), R.color.segment_text_tint));
+            chip.setChipStrokeWidth(0f);
+            chip.setCheckedIconVisible(false);
+            chip.setChipCornerRadius(24f * getResources().getDisplayMetrics().density);
             chip.setOnClickListener(v -> {
                 host.setSelectedFinderMemberId(s.getMemberId());
                 onSnapshotUpdated(host.getLatestSnapshot());

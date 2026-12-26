@@ -5,19 +5,21 @@
     android:layout_marginBottom="8dp"
     android:background="@drawable/bg_glass_card"
     android:gravity="center_vertical"
+    android:minHeight="60dp"
     android:orientation="horizontal"
-    android:padding="16dp">
+    android:paddingHorizontal="16dp"
+    android:paddingVertical="12dp">
 
     <View
         android:id="@+id/dotEvent"
-        android:layout_width="8dp"
-        android:layout_height="8dp"
+        android:layout_width="9dp"
+        android:layout_height="9dp"
         android:background="@drawable/bg_status_dot" />
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="14dp"
         android:layout_weight="1"
         android:orientation="vertical">
 
@@ -27,28 +29,27 @@
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium"
             android:textColor="@color/text_primary"
-            android:textSize="14sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/textEventMeta"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:fontFamily="monospace"
             android:fontFeatureSettings="tnum"
             android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
+            android:textSize="12.5sp" />
     </LinearLayout>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnRowMap"
         style="@style/Widget.App.Button.Secondary"
         android:layout_width="wrap_content"
-        android:layout_height="36dp"
+        android:layout_height="34dp"
         android:layout_marginStart="8dp"
-        android:minHeight="36dp"
-        android:paddingHorizontal="12dp"
+        android:minHeight="34dp"
+        android:paddingHorizontal="14dp"
         android:text="@string/btn_open_map"
-        android:textSize="12sp"
+        android:textSize="12.5sp"
         android:visibility="gone" />
 </LinearLayout>

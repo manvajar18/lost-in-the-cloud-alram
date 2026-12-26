@@ -7,9 +7,12 @@
     android:background="@drawable/bg_glass_card"
     android:clickable="true"
     android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
     android:gravity="center_vertical"
+    android:minHeight="60dp"
     android:orientation="horizontal"
-    android:padding="16dp">
+    android:paddingHorizontal="16dp"
+    android:paddingVertical="12dp">
 
     <View
         android:id="@+id/dotState"
@@ -20,7 +23,7 @@
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="14dp"
         android:layout_weight="1"
         android:orientation="vertical">
 
@@ -36,7 +39,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
                 android:textColor="@color/text_primary"
-                android:textSize="15sp" />
+                android:textSize="15.5sp" />
 
             <TextView
                 android:id="@+id/tagSos"
@@ -44,7 +47,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/bg_banner_sos"
-                android:paddingHorizontal="6dp"
+                android:paddingHorizontal="8dp"
                 android:paddingVertical="2dp"
                 android:text="@string/label_sos"
                 android:textColor="@color/state_lost"
@@ -57,16 +60,15 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:fontFamily="monospace"
             android:fontFeatureSettings="tnum"
             android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
+            android:textSize="12.5sp" />
     </LinearLayout>
 
     <com.manvajar.lostinthecloudalram.ui.view.SignalBarsView
         android:id="@+id/signalBars"
-        android:layout_width="24dp"
-        android:layout_height="18dp"
+        android:layout_width="22dp"
+        android:layout_height="16dp"
         android:layout_marginEnd="12dp" />
 
     <ImageView

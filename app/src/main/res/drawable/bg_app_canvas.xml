@@ -1,36 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Subtle warm vertical tone shift -->
-    <item>
-        <shape android:shape="rectangle">
-            <gradient
-                android:angle="270"
-                android:startColor="@color/canvas_top"
-                android:endColor="@color/canvas_bottom" />
-        </shape>
-    </item>
-    <!-- Soft top-right ambient sheen refracting through upper liquid-glass cards -->
-    <item>
-        <shape android:shape="rectangle">
-            <gradient
-                android:type="radial"
-                android:centerX="0.82"
-                android:centerY="0.08"
-                android:gradientRadius="360dp"
-                android:startColor="@color/canvas_sheen"
-                android:endColor="@android:color/transparent" />
-        </shape>
-    </item>
-    <!-- Soft lower-left amber sheen giving depth behind lower cards and floating nav capsule -->
-    <item>
-        <shape android:shape="rectangle">
-            <gradient
-                android:type="radial"
-                android:centerX="0.16"
-                android:centerY="0.88"
-                android:gradientRadius="320dp"
-                android:startColor="@color/canvas_sheen_bottom"
-                android:endColor="@android:color/transparent" />
-        </shape>
-    </item>
-</layer-list>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/canvas_top" />
+</shape>

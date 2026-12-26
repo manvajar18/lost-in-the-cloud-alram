@@ -12,30 +12,198 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingHorizontal="16dp"
-        android:paddingTop="8dp"
+        android:paddingTop="4dp"
         android:paddingBottom="16dp">
 
-        <!-- Zone sensitivity -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_glass_card"
-            android:orientation="vertical"
-            android:padding="20dp">
+        <!-- Alerts and sound — grouped icon-list card matching reference screenshot -->
+        <TextView
+            style="@style/Text.App.SectionHeader"
+            android:layout_marginTop="12dp"
+            android:text="@string/section_alarms" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:text="@string/section_sensitivity"
-                android:textColor="@color/text_primary"
-                android:textSize="15sp" />
+        <LinearLayout style="@style/Widget.App.GroupCard">
+
+            <!-- Lost alarm switch row -->
+            <LinearLayout
+                style="@style/Widget.App.Row"
+                android:background="@null">
+
+                <ImageView
+                    style="@style/Widget.App.RowIcon"
+                    android:src="@drawable/ic_bell" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_marginEnd="10dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/label_lost_alarm"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15.5sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="@string/sub_lost_alarm"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchLostAlarm"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    app:thumbTint="@color/switch_thumb_tint"
+                    app:trackTint="@color/switch_track_tint" />
+            </LinearLayout>
+
+            <View style="@style/Widget.App.RowDivider" />
+
+            <!-- Far buzz switch row -->
+            <LinearLayout
+                style="@style/Widget.App.Row"
+                android:background="@null">
+
+                <ImageView
+                    style="@style/Widget.App.RowIcon"
+                    android:src="@drawable/ic_wave" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_marginEnd="10dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/label_far_alert"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15.5sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="@string/sub_far_alert"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchFarAlert"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    app:thumbTint="@color/switch_thumb_tint"
+                    app:trackTint="@color/switch_track_tint" />
+            </LinearLayout>
+
+            <View style="@style/Widget.App.RowDivider" />
+
+            <!-- SOS send opt-in switch row -->
+            <LinearLayout
+                style="@style/Widget.App.Row"
+                android:background="@null">
+
+                <ImageView
+                    style="@style/Widget.App.RowIcon"
+                    android:src="@drawable/ic_shield_alert" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_marginEnd="10dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/label_sos_send"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15.5sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="@string/sub_sos_send"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchSosSend"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="false"
+                    android:filterTouchesWhenObscured="true"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    app:thumbTint="@color/switch_thumb_tint"
+                    app:trackTint="@color/switch_track_tint" />
+            </LinearLayout>
+
+            <View style="@style/Widget.App.RowDivider" />
+
+            <!-- Test alarm row -->
+            <LinearLayout
+                android:id="@+id/btnTestAlarm"
+                style="@style/Widget.App.Row"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    style="@style/Widget.App.RowIcon"
+                    android:src="@drawable/ic_volume" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:text="@string/btn_test_alarm"
+                    android:textColor="@color/text_primary"
+                    android:textSize="15.5sp" />
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_right"
+                    app:tint="@color/text_muted" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Zone sensitivity -->
+        <TextView
+            style="@style/Text.App.SectionHeader"
+            android:text="@string/section_sensitivity" />
+
+        <LinearLayout
+            style="@style/Widget.App.GroupCard"
+            android:padding="16dp">
 
             <com.google.android.material.button.MaterialButtonToggleGroup
                 android:id="@+id/togglePreset"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 app:checkedButton="@id/btnPresetNormal"
                 app:selectionRequired="true"
                 app:singleSelection="true">
@@ -46,7 +214,9 @@
                     android:layout_width="0dp"
                     android:layout_height="40dp"
                     android:layout_weight="1"
-                    android:text="@string/preset_close" />
+                    android:text="@string/preset_close"
+                    android:textColor="@color/segment_text_tint"
+                    app:backgroundTint="@color/segment_bg_tint" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnPresetNormal"
@@ -54,7 +224,9 @@
                     android:layout_width="0dp"
                     android:layout_height="40dp"
                     android:layout_weight="1"
-                    android:text="@string/preset_normal" />
+                    android:text="@string/preset_normal"
+                    android:textColor="@color/segment_text_tint"
+                    app:backgroundTint="@color/segment_bg_tint" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnPresetWide"
@@ -62,364 +234,522 @@
                     android:layout_width="0dp"
                     android:layout_height="40dp"
                     android:layout_weight="1"
-                    android:text="@string/preset_wide" />
+                    android:text="@string/preset_wide"
+                    android:textColor="@color/segment_text_tint"
+                    app:backgroundTint="@color/segment_bg_tint" />
             </com.google.android.material.button.MaterialButtonToggleGroup>
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="10dp"
                 android:lineSpacingMultiplier="1.3"
                 android:text="@string/sensitivity_hint"
-                android:textColor="@color/text_muted"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <!-- Alarms and sound -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_glass_card"
-            android:orientation="vertical"
-            android:padding="20dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:text="@string/section_alarms"
-                android:textColor="@color/text_primary"
-                android:textSize="15sp" />
-
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/switchLostAlarm"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:checked="true"
-                android:text="@string/switch_lost_alarm"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp" />
-
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/switchFarAlert"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:checked="true"
-                android:text="@string/switch_far_alert"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp" />
-
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/switchSosSend"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:checked="false"
-                android:filterTouchesWhenObscured="true"
-                android:text="@string/switch_sos_send"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:lineSpacingMultiplier="1.25"
-                android:text="@string/sos_send_off_hint"
-                android:textColor="@color/text_muted"
-                android:textSize="12sp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnTestAlarm"
-                style="@style/Widget.App.Button.Secondary"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginTop="12dp"
-                android:text="@string/btn_test_alarm" />
+                android:textColor="@color/text_secondary"
+                android:textSize="12.5sp" />
         </LinearLayout>
 
         <!-- Background survival -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_glass_card"
-            android:orientation="vertical"
-            android:padding="20dp">
+        <TextView
+            style="@style/Text.App.SectionHeader"
+            android:text="@string/section_survival" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:text="@string/section_survival"
-                android:textColor="@color/text_primary"
-                android:textSize="15sp" />
-
-            <TextView
-                android:id="@+id/textBatteryStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/battery_optimized"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
-
-            <TextView
-                android:id="@+id/textScanRefreshes"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:fontFamily="monospace"
-                android:fontFeatureSettings="tnum"
-                android:textColor="@color/text_muted"
-                android:textSize="12sp" />
+        <LinearLayout style="@style/Widget.App.GroupCard">
 
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="horizontal">
+                android:id="@+id/btnBatterySettings"
+                style="@style/Widget.App.Row"
+                android:clickable="true"
+                android:focusable="true">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnBatterySettings"
-                    style="@style/Widget.App.Button.Secondary"
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
-                    android:text="@string/btn_battery_settings" />
+                <ImageView
+                    style="@style/Widget.App.RowIcon"
+                    android:src="@drawable/ic_battery" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnAppSettings"
-                    style="@style/Widget.App.Button.Secondary"
+                <LinearLayout
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_marginStart="6dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
                     android:layout_weight="1"
-                    android:text="@string/btn_app_settings" />
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/label_battery_opt"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15.5sp" />
+
+                    <TextView
+                        android:id="@+id/textBatteryStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="@string/battery_optimized"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_right"
+                    app:tint="@color/text_muted" />
             </LinearLayout>
 
-            <com.google.android.material.button.MaterialButton
+            <View style="@style/Widget.App.RowDivider" />
+
+            <LinearLayout
+                android:id="@+id/btnAppSettings"
+                style="@style/Widget.App.Row"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    style="@style/Widget.App.RowIcon"
+                    android:src="@drawable/ic_lock" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/label_app_settings"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15.5sp" />
+
+                    <TextView
+                        android:id="@+id/textScanRefreshes"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:fontFeatureSettings="tnum"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_right"
+                    app:tint="@color/text_muted" />
+            </LinearLayout>
+
+            <View style="@style/Widget.App.RowDivider" />
+
+            <LinearLayout
                 android:id="@+id/btnRequestPermissions"
-                style="@style/Widget.App.Button.Secondary"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginTop="8dp"
-                android:text="@string/btn_request_permissions" />
-        </LinearLayout>
+                style="@style/Widget.App.Row"
+                android:clickable="true"
+                android:focusable="true">
 
-        <!-- Field-test CSV logger -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_glass_card"
-            android:orientation="vertical"
-            android:padding="20dp">
+                <ImageView
+                    style="@style/Widget.App.RowIcon"
+                    android:src="@drawable/ic_nav_live" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:text="@string/section_csv"
-                android:textColor="@color/text_primary"
-                android:textSize="15sp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnCsvToggle"
-                style="@style/Widget.App.Button.Secondary"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginTop="12dp"
-                android:text="@string/btn_csv_start" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:orientation="horizontal">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnNoteOpen"
-                    style="@style/Widget.App.Button.Segment"
+                <LinearLayout
                     android:layout_width="0dp"
-                    android:layout_height="40dp"
-                    android:layout_marginEnd="4dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
                     android:layout_weight="1"
-                    android:paddingHorizontal="4dp"
-                    android:text="@string/note_open" />
+                    android:orientation="vertical">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnNotePocket"
-                    style="@style/Widget.App.Button.Segment"
-                    android:layout_width="0dp"
-                    android:layout_height="40dp"
-                    android:layout_marginHorizontal="2dp"
-                    android:layout_weight="1"
-                    android:paddingHorizontal="4dp"
-                    android:text="@string/note_pocket" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/label_request_perms"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15.5sp" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnNoteBag"
-                    style="@style/Widget.App.Button.Segment"
-                    android:layout_width="0dp"
-                    android:layout_height="40dp"
-                    android:layout_marginHorizontal="2dp"
-                    android:layout_weight="1"
-                    android:paddingHorizontal="4dp"
-                    android:text="@string/note_bag" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="@string/sub_request_perms"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnNoteCrowd"
-                    style="@style/Widget.App.Button.Segment"
-                    android:layout_width="0dp"
-                    android:layout_height="40dp"
-                    android:layout_marginStart="4dp"
-                    android:layout_weight="1"
-                    android:paddingHorizontal="4dp"
-                    android:text="@string/note_crowd" />
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_right"
+                    app:tint="@color/text_muted" />
             </LinearLayout>
-
-            <TextView
-                android:id="@+id/textCsvStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:fontFamily="monospace"
-                android:lineSpacingMultiplier="1.25"
-                android:text="@string/csv_stopped"
-                android:textColor="@color/text_muted"
-                android:textSize="11sp" />
         </LinearLayout>
 
-        <!-- India Emergency Helplines -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_glass_card"
-            android:orientation="vertical"
-            android:padding="20dp">
+        <!-- Emergency helplines — exact match to reference "Subscriptions" pill card -->
+        <TextView
+            style="@style/Text.App.SectionHeader"
+            android:text="@string/section_emergency" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:text="@string/section_emergency"
-                android:textColor="@color/text_primary"
-                android:textSize="15sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:lineSpacingMultiplier="1.3"
-                android:text="@string/emergency_hint"
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
+        <LinearLayout style="@style/Widget.App.GroupCard">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="horizontal">
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="14dp">
+
+                <ImageView
+                    style="@style/Widget.App.RowIcon"
+                    android:src="@drawable/ic_phone"
+                    app:tint="@color/state_lost" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_marginEnd="10dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/label_emergency_112"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15.5sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="@string/sub_emergency_112"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnDial112"
                     style="@style/Widget.App.Button.Danger"
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
-                    android:minHeight="44dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
                     android:maxLines="1"
+                    android:minHeight="36dp"
+                    android:paddingHorizontal="16dp"
                     android:text="@string/btn_dial_112"
                     android:textSize="13sp" />
+            </LinearLayout>
+
+            <View style="@style/Widget.App.RowDivider" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="14dp">
+
+                <ImageView
+                    style="@style/Widget.App.RowIcon"
+                    android:src="@drawable/ic_phone" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_marginEnd="10dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/label_emergency_1098"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15.5sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="@string/sub_emergency_1098"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnDial1098"
-                    style="@style/Widget.App.Button.Secondary"
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_marginStart="6dp"
-                    android:layout_weight="1"
+                    style="@style/Widget.App.Button.Primary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
                     android:maxLines="1"
+                    android:minHeight="36dp"
+                    android:paddingHorizontal="16dp"
                     android:text="@string/btn_dial_1098"
                     android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Privacy & India DPDP Act Rights -->
+        <!-- Field-test CSV logger -->
+        <TextView
+            style="@style/Text.App.SectionHeader"
+            android:text="@string/section_csv" />
+
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_glass_card"
-            android:orientation="vertical"
-            android:padding="20dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:text="@string/section_privacy"
-                android:textColor="@color/text_primary"
-                android:textSize="15sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:lineSpacingMultiplier="1.3"
-                android:text="@string/privacy_summary"
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnPrivacyNotice"
-                style="@style/Widget.App.Button.Secondary"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginTop="12dp"
-                android:text="@string/btn_privacy_notice" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnDeleteAllData"
-                style="@style/Widget.App.Button.Secondary"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginTop="8dp"
-                android:filterTouchesWhenObscured="true"
-                android:text="@string/btn_delete_all_data"
-                android:textColor="@color/state_lost" />
-        </LinearLayout>
-
-        <!-- Hardware & protocol diagnostics (collapsible) -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_glass_card"
-            android:orientation="vertical"
-            android:padding="20dp">
+            style="@style/Widget.App.GroupCard"
+            android:padding="16dp">
 
             <LinearLayout
-                android:id="@+id/headerDiagnostics"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:clickable="true"
-                android:focusable="true"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
+
+                <ImageView
+                    style="@style/Widget.App.RowIcon"
+                    android:src="@drawable/ic_log" />
+
+                <TextView
+                    android:id="@+id/textCsvStatus"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_marginEnd="10dp"
+                    android:layout_weight="1"
+                    android:lineSpacingMultiplier="1.2"
+                    android:text="@string/csv_stopped"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCsvToggle"
+                    style="@style/Widget.App.Button.Secondary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:minHeight="36dp"
+                    android:paddingHorizontal="14dp"
+                    android:text="@string/btn_csv_start"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnNoteOpen"
+                    style="@style/Widget.App.Button.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:minHeight="36dp"
+                    android:paddingHorizontal="4dp"
+                    android:text="@string/note_open"
+                    android:textSize="12.5sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnNotePocket"
+                    style="@style/Widget.App.Button.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_marginHorizontal="2dp"
+                    android:layout_weight="1"
+                    android:minHeight="36dp"
+                    android:paddingHorizontal="4dp"
+                    android:text="@string/note_pocket"
+                    android:textSize="12.5sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnNoteBag"
+                    style="@style/Widget.App.Button.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_marginHorizontal="2dp"
+                    android:layout_weight="1"
+                    android:minHeight="36dp"
+                    android:paddingHorizontal="4dp"
+                    android:text="@string/note_bag"
+                    android:textSize="12.5sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnNoteCrowd"
+                    style="@style/Widget.App.Button.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:minHeight="36dp"
+                    android:paddingHorizontal="4dp"
+                    android:text="@string/note_crowd"
+                    android:textSize="12.5sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- App settings — exact match to bottom card in reference screenshot -->
+        <TextView
+            style="@style/Text.App.SectionHeader"
+            android:text="@string/section_app_settings" />
+
+        <LinearLayout style="@style/Widget.App.GroupCard">
+
+            <!-- App appearance row with inline value + chevron -->
+            <LinearLayout
+                android:id="@+id/rowAppearance"
+                style="@style/Widget.App.Row"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    style="@style/Widget.App.RowIcon"
+                    android:src="@drawable/ic_sun" />
 
                 <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
                     android:layout_weight="1"
-                    android:fontFamily="sans-serif-medium"
+                    android:text="@string/label_app_appearance"
+                    android:textColor="@color/text_primary"
+                    android:textSize="15.5sp" />
+
+                <TextView
+                    android:id="@+id/textAppearanceValue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:text="@string/appearance_system"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="14sp" />
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_right"
+                    app:tint="@color/text_muted" />
+            </LinearLayout>
+
+            <View style="@style/Widget.App.RowDivider" />
+
+            <!-- Privacy notice row -->
+            <LinearLayout
+                android:id="@+id/btnPrivacyNotice"
+                style="@style/Widget.App.Row"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    style="@style/Widget.App.RowIcon"
+                    android:src="@drawable/ic_shield_check" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/btn_privacy_notice"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15.5sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="@string/sub_privacy_notice"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_right"
+                    app:tint="@color/text_muted" />
+            </LinearLayout>
+
+            <View style="@style/Widget.App.RowDivider" />
+
+            <!-- Delete all local data row -->
+            <LinearLayout
+                android:id="@+id/btnDeleteAllData"
+                style="@style/Widget.App.Row"
+                android:clickable="true"
+                android:filterTouchesWhenObscured="true"
+                android:focusable="true">
+
+                <ImageView
+                    style="@style/Widget.App.RowIcon"
+                    android:src="@drawable/ic_trash"
+                    app:tint="@color/state_lost" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/btn_delete_all_data"
+                        android:textColor="@color/state_lost"
+                        android:textSize="15.5sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="@string/sub_delete_all_data"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_right"
+                    app:tint="@color/text_muted" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Diagnostics (collapsible) -->
+        <TextView
+            style="@style/Text.App.SectionHeader"
+            android:text="@string/section_diagnostics" />
+
+        <LinearLayout style="@style/Widget.App.GroupCard">
+
+            <LinearLayout
+                android:id="@+id/headerDiagnostics"
+                style="@style/Widget.App.Row"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    style="@style/Widget.App.RowIcon"
+                    android:src="@drawable/ic_cpu" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
                     android:text="@string/section_diagnostics"
                     android:textColor="@color/text_primary"
                     android:textSize="15sp" />
@@ -428,30 +758,33 @@
                     android:id="@+id/btnRefreshDiag"
                     style="@style/Widget.App.Button.Secondary"
                     android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:minHeight="36dp"
+                    android:layout_height="34dp"
+                    android:minHeight="34dp"
                     android:paddingHorizontal="12dp"
                     android:text="@string/btn_refresh"
-                    android:textSize="12sp" />
+                    android:textSize="12.5sp" />
             </LinearLayout>
 
             <TextView
                 android:id="@+id/textDiagnosticsBody"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:fontFamily="monospace"
                 android:lineSpacingMultiplier="1.25"
+                android:paddingHorizontal="16dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="16dp"
                 android:textColor="@color/text_secondary"
-                android:textSize="11sp" />
+                android:textSize="11sp"
+                android:visibility="gone" />
         </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="18dp"
             android:lineSpacingMultiplier="1.35"
-            android:paddingHorizontal="4dp"
+            android:paddingHorizontal="8dp"
             android:text="@string/limit_notice"
             android:textColor="@color/text_muted"
             android:textSize="12sp" />
@@ -460,10 +793,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:fontFamily="monospace"
-            android:paddingHorizontal="4dp"
+            android:paddingHorizontal="8dp"
             android:text="@string/copyright_notice"
             android:textColor="@color/text_muted"
-            android:textSize="11sp" />
+            android:textSize="11.5sp" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

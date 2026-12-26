@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Crisp rounded container card for grouped rows (API 31+ adds clipToOutline via values-v31) -->
+    <style name="Widget.App.GroupCard" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/bg_glass_card</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+</resources>
