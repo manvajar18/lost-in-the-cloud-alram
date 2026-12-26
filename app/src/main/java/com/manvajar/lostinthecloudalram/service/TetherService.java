@@ -393,6 +393,9 @@ public class TetherService extends Service {
         int groupId = intent != null
                 ? intent.getIntExtra(EXTRA_GROUP_ID, TEST_GROUP_ID)
                 : TEST_GROUP_ID;
+        if (groupId == 0) {
+            groupId = TEST_GROUP_ID;
+        }
         int memberId = intent != null
                 ? intent.getIntExtra(EXTRA_MEMBER_ID, 1)
                 : 1;

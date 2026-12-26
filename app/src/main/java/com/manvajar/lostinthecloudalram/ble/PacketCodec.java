@@ -168,19 +168,19 @@ public final class PacketCodec {
      * Returns {@code null} if invalid.
      */
     public static Integer parseGroupCode(String rawCode) {
-        if (rawCode == null) {
+        if (rawCode == null || rawCode.length() > 32) {
             return null;
         }
-        String normalized = rawCode.trim().replace("-", "").replace(" ", "").toUpperCase(Locale.US);
-        if (normalized.length() != 8) {
+        String trimmed = rawCode.trim();
+        if (trimmed.isEmpty() || trimmed.startsWith("-") || trimmed.startsWith("+")) {
             return null;
         }
-        try {
-            long unsigned = Long.parseLong(normalized, 16);
-            return (int) unsigned;
-        } catch (NumberFormatException e) {
+        String normalized = trimmed.replace("-", "").replace(" ", "").toUpperCase(Locale.US);
+        if (!normalized.matches("^[0-9A-F]{8}$")) {
             return null;
         }
+        long unsigned = Long.parseLong(normalized, 16);
+        return (int) unsigned;
     }
 
     private static void writeIntBigEndian(byte[] target, int offset, int value) {

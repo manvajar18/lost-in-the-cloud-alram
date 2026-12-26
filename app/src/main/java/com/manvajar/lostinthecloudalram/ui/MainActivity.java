@@ -815,8 +815,12 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
                 sighting.accuracyMeters != null ? sighting.accuracyMeters : 0f,
                 sighting.timestampWallMs,
                 "gps");
+        String geoUri = snap.toGeoUri();
+        if (geoUri == null) {
+            return;
+        }
         try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(snap.toGeoUri())));
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(geoUri)));
         } catch (Exception e) {
             Toast.makeText(this, "No map app installed", Toast.LENGTH_SHORT).show();
         }

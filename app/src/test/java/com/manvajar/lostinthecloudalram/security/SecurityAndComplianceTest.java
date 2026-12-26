@@ -92,6 +92,21 @@ public class SecurityAndComplianceTest {
     }
 
     @Test
+    public void parseGroupCode_rejectsSignedOversizedAndNonHexCodes() {
+        assertEquals(Integer.valueOf(0x4829AF12), PacketCodec.parseGroupCode("4829-AF12"));
+        assertEquals(Integer.valueOf(0x4829AF12), PacketCodec.parseGroupCode("4829 af12"));
+        assertNull(PacketCodec.parseGroupCode("+1234567"));
+        assertNull(PacketCodec.parseGroupCode("-1234567"));
+        assertNull(PacketCodec.parseGroupCode("-12345678"));
+        assertNull(PacketCodec.parseGroupCode("1234567G"));
+        assertNull(PacketCodec.parseGroupCode("123456789012345678901234567890123"));
+        assertNull(PacketCodec.parseGroupCode(""));
+        assertNull(PacketCodec.parseGroupCode(null));
+        assertNull(QrPayloadCodec.decode("lc1://+1234567/Family"));
+        assertNull(QrPayloadCodec.decode("lc1://-1234567/Family"));
+    }
+
+    @Test
     public void retentionWindow_isThirtyDays() {
         assertEquals(30L * 24L * 60L * 60L * 1000L, GroupRepository.RETENTION_WINDOW_MS);
     }

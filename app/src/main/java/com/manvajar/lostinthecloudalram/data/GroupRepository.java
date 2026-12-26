@@ -30,6 +30,7 @@ public final class GroupRepository {
     }
 
     public static final long RETENTION_WINDOW_MS = 30L * 24L * 60L * 60L * 1000L;
+    public static final int MAX_RECENT_SIGHTINGS = 500;
 
     private static volatile GroupRepository instance;
 
@@ -241,9 +242,10 @@ public final class GroupRepository {
             long wallMs,
             @Nullable LocationSnapshot location) {
         dbExecutor.execute(() -> {
-            Double lat = location != null ? location.latitude : null;
-            Double lng = location != null ? location.longitude : null;
-            Float acc = (location != null && location.accuracyMeters > 0f)
+            boolean validLoc = location != null && location.isValid();
+            Double lat = validLoc ? location.latitude : null;
+            Double lng = validLoc ? location.longitude : null;
+            Float acc = (validLoc && location.accuracyMeters > 0f)
                     ? location.accuracyMeters
                     : null;
             database.sightingDao().insert(new SightingEntity(
@@ -273,8 +275,9 @@ public final class GroupRepository {
             int groupId,
             int limit,
             Callback<List<SightingEntity>> callback) {
+        int safeLimit = Math.max(1, Math.min(MAX_RECENT_SIGHTINGS, limit));
         dbExecutor.execute(() ->
-                post(callback, database.sightingDao().getRecentForGroup(groupId, limit)));
+                post(callback, database.sightingDao().getRecentForGroup(groupId, safeLimit)));
     }
 
     public void countSightings(int groupId, Callback<Integer> callback) {

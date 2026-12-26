@@ -22,12 +22,27 @@ public final class LocationSnapshot {
             String provider) {
         this.latitude = latitude;
         this.longitude = longitude;
-        this.accuracyMeters = accuracyMeters;
+        this.accuracyMeters = (Float.isFinite(accuracyMeters) && accuracyMeters > 0f)
+                ? accuracyMeters
+                : 0f;
         this.timestampWallMs = timestampWallMs;
         this.provider = provider != null ? provider : "unknown";
     }
 
+    /** Returns {@code true} only for finite WGS-84 coordinates within valid ranges. */
+    public boolean isValid() {
+        return Double.isFinite(latitude)
+                && Double.isFinite(longitude)
+                && latitude >= -90.0
+                && latitude <= 90.0
+                && longitude >= -180.0
+                && longitude <= 180.0;
+    }
+
     public String formatCoordinates() {
+        if (!isValid()) {
+            return "Invalid location";
+        }
         if (accuracyMeters > 0f) {
             return String.format(
                     Locale.US, "%.5f, %.5f (±%.0fm)", latitude, longitude, accuracyMeters);
@@ -35,8 +50,14 @@ public final class LocationSnapshot {
         return String.format(Locale.US, "%.5f, %.5f", latitude, longitude);
     }
 
-    /** Offline-compatible geo: URI that opens any installed map app without our app needing internet. */
+    /**
+     * Offline-compatible geo: URI that opens any installed map app without our app needing
+     * internet, or {@code null} if the coordinates are invalid.
+     */
     public String toGeoUri() {
+        if (!isValid()) {
+            return null;
+        }
         return String.format(
                 Locale.US, "geo:%.5f,%.5f?q=%.5f,%.5f(Last+seen)",
                 latitude, longitude, latitude, longitude);
