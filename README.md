@@ -4,6 +4,9 @@ Offline Android (Java) family proximity helper for fairs, festivals, and crowded
 
 > **Important limit:** BLE range is short, walls/bodies weaken signals, and Bluetooth must stay on. Treat this app as a helper, not a guarantee of anyone's safety.
 
+## User Guide
+- Download the plain-language step-by-step family guide: [`user-guide/User_Guide_Lost_in_the_Cloud_Alram.pdf`](user-guide/User_Guide_Lost_in_the_Cloud_Alram.pdf) (9 pages, real screenshots, no internet required).
+
 ## Key Constraints
 - **Android + Java** (`minSdk 26`, Java 17, ViewBinding, Material 3)
 - **No internet, no server, no Bluetooth pairing** (`INTERNET` permission is intentionally omitted)
