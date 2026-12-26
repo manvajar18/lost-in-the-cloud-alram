@@ -60,6 +60,15 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".group.QrCaptureActivity"
+            android:clearTaskOnLaunch="true"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:stateNotNeeded="true"
+            android:theme="@style/Theme.LostInTheCloudAlram"
+            android:windowSoftInputMode="stateAlwaysHidden" />
+
         <service
             android:name=".service.TetherService"
             android:exported="false"

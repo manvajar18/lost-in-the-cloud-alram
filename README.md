@@ -1,11 +1,11 @@
-# Lost in the Cloud Alram
+# Lost in the Cloud Alarm
 
 Offline Android (Java) family proximity helper for fairs, festivals, and crowded stations. Phones broadcast tiny Bluetooth LE packets and monitor signal strength to show group members as **Near**, **Far**, or **Lost**, ring an alarm when someone drifts away, trigger an **SOS** alert in range, and save the last-seen time and GPS location.
 
 > **Important limit:** BLE range is short, walls/bodies weaken signals, and Bluetooth must stay on. Treat this app as a helper, not a guarantee of anyone's safety.
 
 ## User Guide
-- Download the plain-language step-by-step family guide: [`user-guide/User_Guide_Lost_in_the_Cloud_Alram.pdf`](user-guide/User_Guide_Lost_in_the_Cloud_Alram.pdf) (9 pages, real screenshots, no internet required).
+- Download the plain-language step-by-step family guide: [`user-guide/User_Guide_Lost_in_the_Cloud_Alarm.pdf`](user-guide/User_Guide_Lost_in_the_Cloud_Alarm.pdf) (9 pages, no internet required, includes sample preview screens and a redacted non-scannable demo QR).
 
 ## Key Constraints
 - **Android + Java** (`minSdk 26`, Java 17, ViewBinding, Material 3)
@@ -19,7 +19,7 @@ Offline Android (Java) family proximity helper for fairs, festivals, and crowded
 - [x] **Phase 3** — Alarm system (`USAGE_ALARM`), snooze, and screen-off / soak survival
 - [x] **Phase 4** — Room database, QR group joining (ZXing), unique member IDs
 - [x] **Phase 5** — SOS broadcast bit and offline last-seen GPS (`LocationManager`)
-- [x] **Phase 6** — Full 5-screen UI + local `unslop` design pass (Ember & Sand Liquid Glass, full rounded pill buttons, smooth motion, India DPDP EN/हिन्दी notice, `112`/`1098` manual dialer, security hardening, opt-in SOS guard)
+- [x] **Phase 6** — Full 5-screen UI (minimalist grouped-list Dark & Light + `App appearance` switcher, smooth motion, India DPDP EN/हिन्दी notice, `112`/`1098` Child Helpline manual dialer on Live & Settings, security hardening, opt-in SOS guard, open-source licenses, portrait QR scanner with auto-connect on join)
 - [x] **Phase 7** — Field-test protocol, local CSV threshold-tuning analyzer (`tools/analyze_csv.py`), locked SOS visual polish, and honest readiness report (real 2–3 phone measurements marked `[PENDING]`)
 
 ## BLE Packet Layout (Phase 0 Contract)
@@ -44,7 +44,7 @@ $env:JAVA_HOME = "M:\android studio\jbr"
 .\gradlew.bat testDebugUnitTest assembleDebug lintDebug --no-daemon
 python tools\analyze_csv.py --self-test
 ```
-Current verified automated baseline: **52/52 unit tests**, **0 Lint errors**, **0 restricted permissions** (`INTERNET`, `CALL_PHONE`, `READ_CONTACTS`, `WRITE_EXTERNAL_STORAGE`, `ACCESS_BACKGROUND_LOCATION`).
+Current verified automated baseline: **55/55 unit tests**, **0 Lint errors**, **0 restricted permissions** (`INTERNET`, `CALL_PHONE`, `READ_CONTACTS`, `WRITE_EXTERNAL_STORAGE`, `ACCESS_BACKGROUND_LOCATION`).
 
 See [`FIELD_TEST_PROTOCOL.md`](FIELD_TEST_PROTOCOL.md) and [`FIELD_TEST_REPORT.md`](FIELD_TEST_REPORT.md) for the ₹0 2–3 phone testing guide and anonymized report template. Raw `.csv` logs and local `docs/` guides stay gitignored.
 

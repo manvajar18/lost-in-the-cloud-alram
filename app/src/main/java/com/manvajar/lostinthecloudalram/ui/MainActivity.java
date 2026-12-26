@@ -74,6 +74,7 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
     private static final String KEY_CONSENT_VERSION = "dpdp_consent_version";
     private static final String KEY_CONSENT_TS = "dpdp_consent_timestamp_ms";
     private static final String KEY_APPEARANCE_MODE = "app_appearance_mode";
+    private static final String KEY_DEV_TOOLS = "dev_tools_enabled";
     private static final int CONSENT_VERSION = 1;
     private static final PathInterpolator EASE_OUT = new PathInterpolator(0.22f, 1f, 0.36f, 1f);
 
@@ -113,7 +114,7 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
                         if (invite == null) {
                             Toast.makeText(
                                     this,
-                                    "Not a Lost in the Cloud Alram group QR",
+                                    "Not a Lost in the Cloud Alarm group QR",
                                     Toast.LENGTH_SHORT).show();
                             return;
                         }
@@ -615,6 +616,25 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
     }
 
     @Override
+    public void openLicensesDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.licenses_dialog_title)
+                .setMessage(R.string.licenses_dialog_body)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+    }
+
+    @Override
+    public boolean isDevToolsEnabled() {
+        return prefs.getBoolean(KEY_DEV_TOOLS, false);
+    }
+
+    @Override
+    public void setDevToolsEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_DEV_TOOLS, enabled).apply();
+    }
+
+    @Override
     public int getAppearanceMode() {
         return prefs.getInt(KEY_APPEARANCE_MODE, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
     }
@@ -698,7 +718,10 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
             LinearLayout container = buildDialogContainer();
             ImageView imageView = new ImageView(this);
             imageView.setImageBitmap(qrBitmap);
-            int size = dp(240);
+            imageView.setBackgroundColor(android.graphics.Color.WHITE);
+            int pad = dp(12);
+            imageView.setPadding(pad, pad, pad, pad);
+            int size = dp(248);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
             lp.gravity = Gravity.CENTER_HORIZONTAL;
             imageView.setLayoutParams(lp);
@@ -730,7 +753,7 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
     @Override
     public void openManualJoinDialog() {
         LinearLayout container = buildDialogContainer();
-        EditText codeInput = makeInput("8-hex group code (e.g., 4829-AF12)");
+        EditText codeInput = makeInput("8-character hex code (e.g., 4829-AF12)");
         EditText nameInput = makeInput("Group name (optional)");
         EditText selfInput = makeInput("Your name (optional)");
         container.addView(codeInput);
@@ -743,7 +766,7 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
                 .setPositiveButton("Join", (d, w) -> {
                     Integer parsed = PacketCodec.parseGroupCode(codeInput.getText().toString());
                     if (parsed == null || parsed == 0) {
-                        Toast.makeText(this, "Enter a valid 8-hex group code", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "Enter a valid 8-character hex code", Toast.LENGTH_SHORT).show();
                         return;
                     }
                     joinGroup(parsed, nameInput.getText().toString(), selfInput.getText().toString());
@@ -774,14 +797,24 @@ public class MainActivity extends AppCompatActivity implements TetherHost {
     }
 
     private void joinGroup(int groupId, String groupName, String selfLabel) {
-        groupRepository.joinGroup(groupId, groupName, selfLabel, joined -> {
+        Set<Integer> seenRemote = (serviceBound && tetherService != null)
+                ? tetherService.getSeenRemoteMemberIds()
+                : null;
+        groupRepository.joinGroup(groupId, groupName, selfLabel, seenRemote, joined -> {
             activeGroup = joined;
             reloadActiveGroup();
-            if (latestSnapshot != null
-                    && latestSnapshot.state != TetherService.State.STOPPED) {
+            if (hasAcceptedPrivacyConsent() && PermissionHelper.hasBlePermissions(this)) {
                 startTracking();
+                Toast.makeText(
+                        this,
+                        "Joined " + joined.groupName + " as #" + joined.selfMemberId + " · Tracking started",
+                        Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(
+                        this,
+                        "Joined as #" + joined.selfMemberId + " · Allow Bluetooth on Live to connect",
+                        Toast.LENGTH_LONG).show();
             }
-            Toast.makeText(this, "Joined as #" + joined.selfMemberId, Toast.LENGTH_SHORT).show();
         });
     }
 

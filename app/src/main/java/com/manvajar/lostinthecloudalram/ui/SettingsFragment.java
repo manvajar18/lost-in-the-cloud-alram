@@ -6,6 +6,8 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import android.widget.Toast;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -31,6 +33,9 @@ public class SettingsFragment extends Fragment implements TetherHost.SnapshotObs
     private TetherHost host;
     private boolean csvLogging;
     private boolean suppressSosSwitchCallback;
+    private int lastScanRefreshes;
+    private int footerTapCount;
+    private long lastFooterTapMs;
 
     @Override
     public void onAttach(@NonNull Context context) {
@@ -79,12 +84,17 @@ public class SettingsFragment extends Fragment implements TetherHost.SnapshotObs
                 host.setSosSendEnabled(false);
                 return;
             }
+            // Keep the switch visually OFF until the user explicitly confirms in the dialog.
+            setSosSwitchChecked(false);
             new AlertDialog.Builder(requireContext())
                     .setTitle(R.string.sos_enable_dialog_title)
                     .setMessage(R.string.sos_enable_dialog_body)
-                    .setPositiveButton(R.string.btn_turn_on_sos, (d, w) -> host.setSosSendEnabled(true))
-                    .setNegativeButton(android.R.string.cancel, (d, w) -> revertSosSwitchOff())
-                    .setOnCancelListener(d -> revertSosSwitchOff())
+                    .setPositiveButton(R.string.btn_turn_on_sos, (d, w) -> {
+                        host.setSosSendEnabled(true);
+                        setSosSwitchChecked(true);
+                    })
+                    .setNegativeButton(android.R.string.cancel, (d, w) -> setSosSwitchChecked(false))
+                    .setOnCancelListener(d -> setSosSwitchChecked(false))
                     .show();
         });
 
@@ -119,7 +129,11 @@ public class SettingsFragment extends Fragment implements TetherHost.SnapshotObs
         binding.rowAppearance.setOnClickListener(v -> host.openAppearanceDialog());
         binding.textAppearanceValue.setText(appearanceLabel(host.getAppearanceMode()));
         binding.btnPrivacyNotice.setOnClickListener(v -> host.openPrivacyNoticeDialog(false));
+        binding.rowLicenses.setOnClickListener(v -> host.openLicensesDialog());
         binding.btnDeleteAllData.setOnClickListener(v -> host.openDeleteAllDataDialog());
+        binding.sectionCsvLogger.setVisibility(
+                host.isDevToolsEnabled() ? View.VISIBLE : View.GONE);
+        binding.textCopyrightFooter.setOnClickListener(v -> onFooterTapped());
         binding.headerDiagnostics.setOnClickListener(v -> {
             int next = binding.textDiagnosticsBody.getVisibility() == View.VISIBLE
                     ? View.GONE
@@ -167,8 +181,9 @@ public class SettingsFragment extends Fragment implements TetherHost.SnapshotObs
         binding.textBatteryStatus.setText(
                 batteryOk ? R.string.battery_unrestricted : R.string.battery_optimized);
 
-        int refreshes = snapshot != null ? snapshot.scanRefreshCount : 0;
-        binding.textScanRefreshes.setText(getString(R.string.scan_refreshes_fmt, refreshes));
+        lastScanRefreshes = snapshot != null ? snapshot.scanRefreshCount : 0;
+        binding.sectionCsvLogger.setVisibility(
+                host.isDevToolsEnabled() ? View.VISIBLE : View.GONE);
 
         csvLogging = snapshot != null && snapshot.csvLogging;
         binding.btnCsvToggle.setText(csvLogging ? R.string.btn_csv_stop : R.string.btn_csv_start);
@@ -183,13 +198,34 @@ public class SettingsFragment extends Fragment implements TetherHost.SnapshotObs
         }
     }
 
-    private void revertSosSwitchOff() {
+    private void setSosSwitchChecked(boolean checked) {
         if (binding == null) {
             return;
         }
         suppressSosSwitchCallback = true;
-        binding.switchSosSend.setChecked(false);
+        binding.switchSosSend.setChecked(checked);
         suppressSosSwitchCallback = false;
+    }
+
+    private void onFooterTapped() {
+        long now = System.currentTimeMillis();
+        if (now - lastFooterTapMs > 2_000L) {
+            footerTapCount = 0;
+        }
+        lastFooterTapMs = now;
+        footerTapCount++;
+        if (footerTapCount >= 5) {
+            footerTapCount = 0;
+            boolean next = !host.isDevToolsEnabled();
+            host.setDevToolsEnabled(next);
+            if (binding != null) {
+                binding.sectionCsvLogger.setVisibility(next ? View.VISIBLE : View.GONE);
+            }
+            Toast.makeText(
+                    requireContext(),
+                    next ? R.string.dev_tools_enabled_toast : R.string.dev_tools_hidden_toast,
+                    Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void sendNote(String note) {
@@ -236,7 +272,8 @@ public class SettingsFragment extends Fragment implements TetherHost.SnapshotObs
 
         String text = report.toDiagnosticText()
                 + "\n\n" + PermissionHelper.buildDiagnosticText(requireContext())
-                + "\n\nPacket: " + PacketCodec.TOTAL_LEGACY_AD_BYTES + " / " + PacketCodec.LEGACY_AD_MAX_BYTES + " bytes"
+                + "\n\n" + getString(R.string.scan_refreshes_fmt, lastScanRefreshes)
+                + "\nPacket: " + PacketCodec.TOTAL_LEGACY_AD_BYTES + " / " + PacketCodec.LEGACY_AD_MAX_BYTES + " bytes"
                 + " · Round-trip: " + (roundTrip ? "PASS" : "FAIL")
                 + " · Filter: " + (filterOk ? "PASS" : "FAIL");
         binding.textDiagnosticsBody.setText(text);

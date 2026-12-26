@@ -20,6 +20,7 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.App.Dialog</item>
     </style>
 
     <!-- Override Danger button on Dark to use rich #DC2626 with crisp white text (4.83:1) -->

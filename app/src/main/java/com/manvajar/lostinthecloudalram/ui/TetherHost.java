@@ -101,6 +101,12 @@ public interface TetherHost {
 
     void dialEmergencyNumber(String number);
 
+    void openLicensesDialog();
+
+    boolean isDevToolsEnabled();
+
+    void setDevToolsEnabled(boolean enabled);
+
     int getAppearanceMode();
 
     void openAppearanceDialog();

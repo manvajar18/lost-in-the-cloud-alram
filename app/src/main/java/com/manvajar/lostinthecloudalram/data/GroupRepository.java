@@ -81,10 +81,22 @@ public final class GroupRepository {
             String groupName,
             String selfLabel,
             Callback<GroupEntity> callback) {
+        joinGroup(groupId, groupName, selfLabel, null, callback);
+    }
+
+    public void joinGroup(
+            int groupId,
+            String groupName,
+            String selfLabel,
+            @Nullable Set<Integer> seenRemoteIds,
+            Callback<GroupEntity> callback) {
         String cleanGroup = QrPayloadCodec.sanitizeGroupName(groupName);
         dbExecutor.execute(() -> {
             List<Integer> existingIds = database.memberDao().getMemberIdsForGroup(groupId);
             Set<Integer> taken = new HashSet<>(existingIds);
+            if (seenRemoteIds != null) {
+                taken.addAll(seenRemoteIds);
+            }
             int selfId = QrPayloadCodec.generateRandomMemberId(secureRandom, taken);
             long nowWall = System.currentTimeMillis();
 

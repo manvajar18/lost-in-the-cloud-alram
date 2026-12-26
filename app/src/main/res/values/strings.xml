@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">Lost in the Cloud Alram</string>
+    <string name="app_name">Lost in the Cloud Alarm</string>
 
     <!-- Bottom navigation (5 screens) -->
     <string name="nav_live">Live</string>
@@ -26,6 +26,9 @@
     <string name="label_count_far">Far</string>
     <string name="label_count_lost">Lost</string>
     <string name="status_idle">Ready to scan and broadcast</string>
+    <string name="status_perm_needed">Allow Bluetooth permissions to start</string>
+    <string name="banner_receive_only">Other phones cannot detect this phone (receive-only hardware). It can still receive alerts for your group</string>
+    <string name="btn_autofix_short">Fix ID</string>
     <string name="status_tracking_fmt">%1$s · %2$s · #%3$d</string>
     <string name="empty_live_title">No group member detected</string>
     <string name="empty_live_body">Start tracking on each phone with Bluetooth enabled. Members appear here as soon as their signal arrives</string>
@@ -88,10 +91,10 @@
     <!-- History screen -->
     <string name="history_title">Sighting history</string>
     <plurals name="history_count_plurals">
-        <item quantity="one">%1$d event saved locally in Room</item>
-        <item quantity="other">%1$d events saved locally in Room</item>
+        <item quantity="one">%1$d event saved on this phone</item>
+        <item quantity="other">%1$d events saved on this phone</item>
     </plurals>
-    <string name="history_count_fmt">%1$d events saved locally in Room</string>
+    <string name="history_count_fmt">%1$d events saved on this phone</string>
     <string name="history_empty_title">No events recorded yet</string>
     <string name="history_empty_body">State changes (Near, Far, Lost) and SOS alerts appear here with your phone GPS coordinates when available</string>
     <string name="btn_open_map">Map</string>
@@ -102,7 +105,7 @@
     <string name="history_sos_received">SOS received</string>
 
     <!-- Settings screen -->
-    <string name="settings_title">Alarm settings</string>
+    <string name="settings_title">Settings</string>
     <string name="section_sensitivity">Zone sensitivity</string>
     <string name="preset_close">Close</string>
     <string name="preset_normal">Normal</string>
@@ -148,14 +151,14 @@
     <string name="channel_far_desc">Gentle vibration alerts when a member drifts Far or Bluetooth turns off</string>
     <string name="channel_sos_name">SOS emergency alerts</string>
     <string name="channel_sos_desc">Urgent sound and vibration when a group member triggers SOS</string>
-    <string name="alert_lost_title">Lost in the Cloud Alram · Member Lost</string>
-    <string name="alert_sos_title">Lost in the Cloud Alram · SOS</string>
+    <string name="alert_lost_title">Lost in the Cloud Alarm · Member Lost</string>
+    <string name="alert_sos_title">Lost in the Cloud Alarm · SOS</string>
     <string name="alert_bt_off_title">Bluetooth is OFF</string>
     <string name="alert_bt_off_body">Group tracking is paused until Bluetooth is turned back on</string>
 
     <!-- India DPDP Act 2023 / Rules 2025, Privacy, Erasure & Emergency Helplines -->
     <string name="section_emergency">Emergency helplines (India)</string>
-    <string name="emergency_hint">112 Emergency and 1098 Childline. Opens your phone dialer without auto-calling or internet. Helper only, not a replacement for emergency services</string>
+    <string name="emergency_hint">112 Emergency and 1098 Child Helpline (linked to 112). Opens your phone dialer without auto-calling or internet. Helper only, not a replacement for emergency services</string>
     <string name="btn_dial_112">Dial 112</string>
     <string name="btn_dial_1098">Dial 1098</string>
     <string name="section_privacy">Privacy and data rights (India DPDP)</string>
@@ -164,7 +167,7 @@
     <string name="btn_delete_all_data">Delete all local data</string>
     <string name="privacy_consent_title">Privacy &amp; Safety Notice (DPDP Act, 2023)</string>
     <string name="copyright_notice">© 2026 Manvajar · All rights reserved</string>
-    <string name="privacy_consent_body" formatted="false">English:\n• Local data only: Bluetooth LE group code, member number, signal strength, local names you type, and your phone GPS coordinates when Far, Lost, or SOS occurs.\n• 100% offline: Zero internet permission, zero cloud servers, zero ads, zero third-party sharing.\n• Visible tracking: A persistent notification always stays visible while scanning or broadcasting. Never use covertly.\n• Children under 18 (DPDP §9): A parent or legal guardian must set up and supervise this app on the child device. No profiling or ads.\n• Retention &amp; erasure (DPDP §8/§12): Sightings auto-delete after 30 days. Withdraw consent or delete all data anytime in Settings.\n• Wireless &amp; helper limit: Uses standard Android 2.4 GHz Bluetooth LE (no custom RF boost). Helper only — dial 112 in emergencies.\n\nहिन्दी (सारांश):\n• यह ऐप 100% ऑफ़लाइन है। कोई इंटरनेट, सर्वर, विज्ञापन या थर्ड-पार्टी डेटा शेयरिंग नहीं है।\n• नाम, ग्रुप कोड और Far/Lost/SOS पर फ़ोन का GPS लोकेशन केवल इसी फ़ोन में सुरक्षित रहता है और 30 दिन बाद अपने-आप हट जाता है।\n• ट्रैकिंग के दौरान नोटिफ़िकेशन हमेशा दिखाई देगा। 18 वर्ष से कम उम्र के बच्चों के लिए इसे केवल माता-पिता/अभिभावक की देखरेख में उपयोग करें।\n• सेटिंग्स से कभी भी सारा लोकल डेटा तुरंत मिटा सकते हैं। आपातकाल में 112 या चाइल्डलाइन 1098 पर कॉल करें।\n\n© 2026 Manvajar. All rights reserved.\nThird-party credits: ZXing (Apache-2.0), AndroidX Room (Apache-2.0), unslop UI guide (Damir Sokolovsky, CC BY 4.0). Not a formal legal certification.</string>
+    <string name="privacy_consent_body" formatted="false">English:\n• Local data only: Bluetooth LE group code, member number, signal strength, local names you type, and your phone GPS coordinates when Far, Lost, or SOS occurs.\n• 100% offline: Zero internet permission, zero cloud servers, zero ads, zero third-party sharing.\n• Visible tracking: A persistent notification always stays visible while scanning or broadcasting. Never use covertly.\n• Children under 18 (DPDP §9): A parent or legal guardian must set up and supervise this app on the child device. No profiling or ads.\n• Retention &amp; erasure (DPDP §8/§12): Sighting history (Near/Far/Lost/SOS events) auto-deletes after 30 days. Your group code and saved names stay on this phone until you leave the group or delete all local data in Settings.\n• Wireless &amp; helper limit: Uses standard Android 2.4 GHz Bluetooth LE (no custom RF boost). Helper only — dial 112 in emergencies.\n\nहिन्दी (सारांश):\n• यह ऐप 100% ऑफ़लाइन है। कोई इंटरनेट, सर्वर, विज्ञापन या थर्ड-पार्टी डेटा शेयरिंग नहीं है।\n• केवल घटना इतिहास (Near/Far/Lost/SOS सिग्नल और GPS) 30 दिन बाद अपने-आप हट जाता है। आपका ग्रुप कोड और सेव किए गए नाम तब तक इसी फ़ोन में रहते हैं जब तक आप ग्रुप नहीं छोड़ते या सारा डेटा मिटा नहीं देते।\n• ट्रैकिंग के दौरान नोटिफ़िकेशन हमेशा दिखाई देगा। 18 वर्ष से कम उम्र के बच्चों के लिए इसे केवल माता-पिता/अभिभावक की देखरेख में उपयोग करें।\n• सेटिंग्स से कभी भी सारा लोकल डेटा तुरंत मिटा सकते हैं। आपातकाल में 112 या चाइल्ड हेल्पलाइन 1098 पर कॉल करें।\n\n© 2026 Manvajar. All rights reserved.\nNot a formal legal certification.</string>
     <string name="btn_agree_continue">I agree</string>
     <string name="btn_decline">Not now</string>
     <string name="delete_all_title">Delete all local data?</string>
@@ -196,8 +199,15 @@
     <string name="sub_request_perms">Required for scanning and last-seen GPS</string>
     <string name="label_emergency_112">112 Emergency</string>
     <string name="sub_emergency_112">Opens dialer, never auto-calls</string>
-    <string name="label_emergency_1098">1098 Childline</string>
-    <string name="sub_emergency_1098">24x7 child help service</string>
+    <string name="label_emergency_1098">1098 Child Helpline</string>
+    <string name="sub_emergency_1098">24x7 helpline (linked to 112)</string>
+    <string name="sub_app_settings_clean">Permissions and system settings</string>
+    <string name="label_open_source_licenses">Open-source licenses</string>
+    <string name="sub_open_source_licenses">Third-party libraries and credits</string>
+    <string name="licenses_dialog_title">Open-source licenses</string>
+    <string name="licenses_dialog_body" formatted="false">Lost in the Cloud Alarm\nCopyright © 2026 Manvajar. All rights reserved.\n\nThird-party components used under their own licenses:\n\n• ZXing Android Embedded\n  License: Apache License 2.0\n  Purpose: Offline QR code generation and scanning.\n\n• AndroidX AppCompat, ConstraintLayout, Activity, Fragment &amp; Room\n  License: Apache License 2.0\n  Purpose: Offline UI framework and local SQLite database.\n\n• Material Components for Android\n  License: Apache License 2.0\n  Purpose: Switches, buttons, dialogs, and chips.\n\n• JUnit 4 (test-only)\n  License: Eclipse Public License 1.0\n\n• unslop UI Guide (design reference in earlier beta)\n  Author: Damir Sokolovsky · License: CC BY 4.0</string>
+    <string name="dev_tools_enabled_toast">Field-test tools shown</string>
+    <string name="dev_tools_hidden_toast">Field-test tools hidden</string>
     <string name="label_app_appearance">App appearance</string>
     <string name="appearance_system">System</string>
     <string name="appearance_dark">Dark</string>
@@ -210,5 +220,8 @@
     <string name="sub_privacy_notice">100% offline, 30-day retention</string>
     <string name="sub_delete_all_data">Erase group, history, logs, and consent</string>
     <string name="label_sos_card_title">SOS alert</string>
-    <string name="sub_sos_card">Hold 2 seconds to alert nearby phones</string>
+    <string name="sub_sos_card">Hold 2 seconds to alert nearby phones. Manual dial below</string>
+    <string name="title_scan_qr">Scan group QR</string>
+    <string name="prompt_scan_qr">Point at the family group QR code</string>
+    <string name="cd_close_scanner">Close QR scanner</string>
 </resources>

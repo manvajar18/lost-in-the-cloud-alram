@@ -33,9 +33,12 @@
     <color name="state_lost_on">#FFFFFF</color>
 
     <color name="dial_ring_base">#1A111318</color>
-    <color name="dial_warmer">#166FE5</color>
-    <color name="dial_cooler">#0E7490</color>
+    <color name="dial_warmer">#C2410C</color>
+    <color name="dial_cooler">#166FE5</color>
     <color name="dial_holding">#15803D</color>
+
+    <color name="dialog_surface">#FFFFFF</color>
+    <color name="dialog_button_text">#166FE5</color>
 
     <color name="ripple_neutral">#14111318</color>
     <color name="switch_track_off">#D1D5DB</color>

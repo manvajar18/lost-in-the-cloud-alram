@@ -83,8 +83,11 @@ public class LiveFragment extends Fragment implements TetherHost.SnapshotObserve
         binding.recyclerMembers.setAdapter(adapter);
 
         binding.btnGrantPerm.setOnClickListener(v -> host.requestMissingPermissions());
+        binding.btnFixIdLive.setOnClickListener(v -> host.autoFixDuplicateMemberId());
         binding.btnStartTracking.setOnClickListener(v -> host.startTracking());
         binding.btnStopTracking.setOnClickListener(v -> host.stopTracking());
+        binding.btnLiveDial112.setOnClickListener(v -> host.dialEmergencyNumber("112"));
+        binding.btnLiveDial1098.setOnClickListener(v -> host.dialEmergencyNumber("1098"));
         binding.btnAckSos.setOnClickListener(v -> {
             TetherService svc = host.getTetherService();
             if (svc != null) {
@@ -139,7 +142,10 @@ public class LiveFragment extends Fragment implements TetherHost.SnapshotObserve
             selfSosActive = false;
             updateSosButtonAppearance();
             binding.progressSosHold.setProgress(0);
-            binding.textLiveStatusLine.setText(R.string.status_idle);
+            binding.textLiveStatusLine.setText(
+                    hasBlePerms ? R.string.status_idle : R.string.status_perm_needed);
+            binding.bannerReceiveOnly.setVisibility(View.GONE);
+            binding.bannerDupIdLive.setVisibility(View.GONE);
             binding.textCountNear.setText("0");
             binding.textCountFar.setText("0");
             binding.textCountLost.setText("0");
@@ -149,6 +155,11 @@ public class LiveFragment extends Fragment implements TetherHost.SnapshotObserve
             binding.emptyMembers.setVisibility(View.VISIBLE);
             return;
         }
+
+        binding.bannerReceiveOnly.setVisibility(
+                snapshot.state == TetherService.State.ACTIVE_SCAN_ONLY ? View.VISIBLE : View.GONE);
+        binding.bannerDupIdLive.setVisibility(
+                snapshot.duplicateSelfIdDetected ? View.VISIBLE : View.GONE);
 
         selfSosActive = snapshot.sosBroadcasting;
         updateSosButtonAppearance();

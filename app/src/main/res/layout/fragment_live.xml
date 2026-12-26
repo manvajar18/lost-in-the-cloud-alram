@@ -55,6 +55,73 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
+        <!-- Receive-only hardware warning banner -->
+        <LinearLayout
+            android:id="@+id/bannerReceiveOnly"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_banner_warn"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="12dp"
+            android:visibility="gone">
+
+            <ImageView
+                style="@style/Widget.App.RowIcon"
+                android:layout_marginEnd="12dp"
+                android:src="@drawable/ic_shield_alert"
+                app:tint="@color/state_far" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/banner_receive_only"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- Duplicate member ID warning banner -->
+        <LinearLayout
+            android:id="@+id/bannerDupIdLive"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_banner_warn"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="12dp"
+            android:visibility="gone">
+
+            <ImageView
+                style="@style/Widget.App.RowIcon"
+                android:layout_marginEnd="12dp"
+                android:src="@drawable/ic_shield_alert"
+                app:tint="@color/state_far" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/duplicate_id_warning"
+                android:textColor="@color/text_primary"
+                android:textSize="12.5sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFixIdLive"
+                style="@style/Widget.App.Button.Secondary"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginStart="8dp"
+                android:minHeight="36dp"
+                android:paddingHorizontal="12dp"
+                android:text="@string/btn_autofix_short"
+                android:textSize="13sp" />
+        </LinearLayout>
+
         <!-- Active remote SOS banner -->
         <LinearLayout
             android:id="@+id/bannerRemoteSos"
@@ -411,6 +478,40 @@
                 android:progressBackgroundTint="@color/glass_stroke"
                 android:progressTint="@color/state_lost"
                 android:visibility="gone" />
+
+            <View
+                style="@style/Widget.App.RowDividerFull"
+                android:layout_marginHorizontal="0dp"
+                android:layout_marginTop="14dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnLiveDial112"
+                    style="@style/Widget.App.Button.Danger"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:maxLines="1"
+                    android:text="@string/btn_dial_112"
+                    android:textSize="13sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnLiveDial1098"
+                    style="@style/Widget.App.Button.Primary"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:maxLines="1"
+                    android:text="@string/btn_dial_1098"
+                    android:textSize="13sp" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

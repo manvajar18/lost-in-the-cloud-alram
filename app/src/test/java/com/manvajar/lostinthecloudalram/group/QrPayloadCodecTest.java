@@ -86,6 +86,20 @@ public class QrPayloadCodecTest {
         assertTrue(alt >= 1 && alt <= 254);
     }
 
+    @Test
+    public void decodeHandlesMsbGroupIdCaseInsensitiveSchemeAndZeroWidthChars() {
+        int msbGroupId = 0x9D022069;
+        String encoded = QrPayloadCodec.encode(msbGroupId, "Family Group");
+        QrPayloadCodec.GroupInvite normal = QrPayloadCodec.decode(encoded);
+        assertNotNull(normal);
+        assertEquals(msbGroupId, normal.groupId);
+
+        QrPayloadCodec.GroupInvite messy = QrPayloadCodec.decode("\uFEFF  LC1://9d022069/Family+Group\u200B\n");
+        assertNotNull(messy);
+        assertEquals(msbGroupId, messy.groupId);
+        assertEquals("Family Group", messy.groupName);
+    }
+
     @Test(expected = IllegalStateException.class)
     public void randomMemberIdThrowsWhenGroupIsCompletelyFull() {
         Set<Integer> full = new HashSet<>();

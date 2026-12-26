@@ -54,8 +54,9 @@ public final class QrPayloadCodec {
         if (rawPayload == null || rawPayload.length() > MAX_RAW_PAYLOAD_CHARS) {
             return null;
         }
-        String trimmed = rawPayload.trim();
-        if (trimmed.isEmpty() || !trimmed.startsWith(SCHEME_PREFIX)) {
+        String trimmed = rawPayload.replace("\u200B", "").replace("\uFEFF", "").trim();
+        if (trimmed.isEmpty()
+                || !trimmed.regionMatches(true, 0, SCHEME_PREFIX, 0, SCHEME_PREFIX.length())) {
             return null;
         }
         String rest = trimmed.substring(SCHEME_PREFIX.length());
